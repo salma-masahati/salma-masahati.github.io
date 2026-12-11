@@ -1,9 +1,14 @@
 /* مساحتي — تخزين مؤقت للتطبيق عشان يشتغل من غير نت */
-var CACHE = 'masahati-v2';
+var CACHE = 'masahati-v3';
 var ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    /* كل ملف لوحده: لو ملف واحد فشل، التنزيل الباقي بيكمل بدل ما التثبيت كله يفشل */
+    return Promise.all(ASSETS.map(function (u) {
+      return c.add(u).catch(function () { return null; });
+    }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener('activate', function (e) {
