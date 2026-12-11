@@ -630,7 +630,7 @@ var SECTIONS = [
   { id: 'log', name: 'السجل', icon: 'log' }
 ];
 var TITLES = {
-  home: 'مساحتي', tasks: 'المهام', goals: 'الأهداف', savings: 'تحدي الادخار', health: 'الصحة',
+  home: 'مُحاول', tasks: 'المهام', goals: 'الأهداف', savings: 'تحدي الادخار', health: 'الصحة',
   budget: 'الميزانية', charity: 'الصدقة', work: 'الشغل', courses: 'الكورسات', workshops: 'الدورات',
   reading: 'القراءة والعادات', learning: 'طلب العلم', cooking: 'تعلم الطبخ', log: 'السجل'
 };
@@ -758,7 +758,7 @@ function viewHome() {
         return '<button class="chip' + (on ? ' on' : '') + '" data-act="toggle-habit" data-id="' + h.id + '">' + (on ? '✓ ' : '') + esc(h.label) + '</button>';
       }).join('') + '</div>'
     : '<p class="small muted">لسه مفيش عادات متسجلة. لما تضيفيها من «القراءة والعادات» هتظهر هنا بضغطة.</p>';
-  return head('مساحتي', 'يومك كله في مكان واحد') +
+  return head('مُحاول', 'يومك كله في مكان واحد') +
     heroCard(s, st, hD, state.habits.length, tD, tasks.length) +
     '<div class="card-h" style="margin:14px 2px 8px"><h2>أقسامي</h2><span class="side">7 أقسام</span></div>' +
     tiles() +
@@ -1315,7 +1315,7 @@ function doExport() {
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
   a.href = url;
-  a.download = 'masahati-backup-' + dk() + '.json';
+  a.download = 'muhawil-backup-' + dk() + '.json';
   document.body.appendChild(a);
   a.click();
   a.remove();
