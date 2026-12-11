@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>مساحتي</title>
+<meta name="description" content="تطبيق شخصي: يومك وأهدافك وفلوسك وصحتك، كله على تليفونك.">
+<meta name="theme-color" content="#FAF5EA">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="مساحتي">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="hello">
+      <p class="greet" id="greet">أهلاً</p>
+      <p class="today" id="today">&#8212;</p>
+    </div>
+    <div class="clockbox">
+      <span class="clock" id="clock">--:--</span>
+      <span class="clocklbl">دلوقتي</span>
+    </div>
+    <button class="iconbtn gear" data-act="settings" aria-label="إعدادات" title="إعدادات">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h8M16.5 8H20M4 16h3M10.5 16H20"/><circle cx="14" cy="8" r="2.1"/><circle cx="8" cy="16" r="2.1"/></svg>
+    </button>
+  </header>
+
+  <main class="view" id="view"></main>
+
+  <nav class="tabbar" id="tabbar" role="tablist" aria-label="أقسام التطبيق"><div class="inner">
+    <button class="tab" role="tab" data-act="tab" data-tab="home" aria-selected="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.4 12 5l8 6.4V19a1.6 1.6 0 0 1-1.6 1.6h-3.6V15H9.2v5.6H5.6A1.6 1.6 0 0 1 4 19z"/></svg>
+      <span>مساحتي</span>
+    </button>
+    <button class="tab" role="tab" data-act="tab" data-tab="tasks" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/></svg>
+      <span>المهام</span>
+    </button>
+    <button class="tab" role="tab" data-act="tab" data-tab="budget" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.4" y="6.4" width="17.2" height="12.2" rx="3.2"/><path d="M3.4 10.6h17.2"/><path d="M15.6 14.8h2.4"/></svg>
+      <span>الفلوس</span>
+    </button>
+    <button class="tab" role="tab" data-act="tab" data-tab="health" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2C9.8 18.5 3.6 14.2 3.6 9.9A4.3 4.3 0 0 1 12 8a4.3 4.3 0 0 1 8.4 1.9c0 4.3-6.2 8.6-8.4 10.3z"/></svg>
+      <span>الصحة والعادات</span>
+    </button>
+    <button class="tab" role="tab" data-act="tab" data-tab="log" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.2" width="16" height="15" rx="3.2"/><path d="M8.2 3.4v3.2M15.8 3.4v3.2M4 9.8h16"/><path d="M8.4 13.6h3.2"/></svg>
+      <span>السجل</span>
+    </button>
+  </div></nav>
+</div>
+
+<div id="sheet-root"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
