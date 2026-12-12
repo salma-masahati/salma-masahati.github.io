@@ -525,7 +525,7 @@ var FORMS = {
     coll: function () { return state.charity; }
   },
   work: {
-    title: 'إضافة عمل', editTitle: 'تعديل الشغل',
+    title: 'إضافة تاسك', editTitle: 'تعديل التاسك',
     fields: [{ n: 'text', l: 'المهمة', t: 'text', ph: 'أبعت التقرير', required: true },
       { n: 'follow', l: 'متابعة يوم (اختياري)', t: 'date' },
       { n: 'note', l: 'ملاحظة', t: 'textarea' }],
@@ -670,12 +670,12 @@ var SECTIONS = [
   { id: 'budget', name: 'الفلوس', icon: 'budget' },
   { id: 'courses', name: 'العلم والتطوير', icon: 'courses' },
   { id: 'health', name: 'العادات', icon: 'health' },
-  { id: 'work', name: 'الشغل', icon: 'work' },
+  { id: 'work', name: 'تاسكات', icon: 'work' },
   { id: 'log', name: 'السجل', icon: 'log' }
 ];
 var TITLES = {
   home: 'مساحتي', tasks: 'المهام', goals: 'الأهداف', savings: 'تحدي الادخار', health: 'العادات',
-  budget: 'الميزانية', charity: 'الصدقة', work: 'الشغل', courses: 'الكورسات', workshops: 'الدورات',
+  budget: 'الميزانية', charity: 'الصدقة', work: 'تاسكات', courses: 'الكورسات', workshops: 'الدورات',
   reading: 'القراءة والعادات', learning: 'طلب العلم', cooking: 'تعلم الطبخ', listens: 'الاستماع', log: 'السجل'
 };
 var PRIMARY = { home: 1, tasks: 1, budget: 1, health: 1, log: 1 };
@@ -1046,12 +1046,12 @@ function viewWork() {
       (w.note ? '<p class="item-n">' + esc(w.note) + '</p>' : '') + '</div>' +
       '<div class="item-acts"><button class="iconbtn" data-act="edit-work" data-id="' + w.id + '" aria-label="تعديل">' + ICON.pencil + '</button>' +
       '<button class="iconbtn danger" data-act="del-work" data-id="' + w.id + '" aria-label="مسح">' + ICON.trash + '</button></div></li>';
-  }).join('') + '</ul>' : emptyBox('عملك في مكان منفصل', 'مهام العمل ومتابعاته هنا منفصلة عن مهام البيت، ليبقى ذهنك مرتاحًا.');
-  return head('الشغل', open.length + ' مفتوح · ' + done.length + ' خلص', true) +
+  }).join('') + '</ul>' : emptyBox('تاسكاتك في مكان منفصل', 'هذه التاسكات ومتابعاتها منفصلة عن مهام البيت، ليبقى ذهنك مرتاحًا.');
+  return head('تاسكات', open.length + ' مفتوح · ' + done.length + ' منتهٍ', true) +
     (follow.length ? '<section class="card" style="border-color:#E8D7A9;background:#FFFBF0"><div class="card-h"><h2>متابعات منتظرة</h2><span class="side">' + follow.length + '</span></div>' +
       '<ul class="list">' + follow.map(function (w) { return '<li class="item">' + checkBtn('toggle-work', w.id, false, 'خلص') + '<div class="item-body"><p class="item-t">' + esc(w.text) + '</p><p class="item-sub">كانت منتظرة ' + shortDate(w.follow) + '</p></div></li>'; }).join('') + '</ul></section>' : '') +
-    '<section class="card"><div class="card-h"><h2>مهام العمل</h2><span class="side">' + state.work.length + '</span></div>' + list +
-    '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-work">+ عمل جديد</button></section>';
+    '<section class="card"><div class="card-h"><h2>التاسكات</h2><span class="side">' + state.work.length + '</span></div>' + list +
+    '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-work">+ تاسك جديد</button></section>';
 }
 
 /* =========================================================
@@ -1493,7 +1493,7 @@ function openSettings() {
       return '<button data-act="set-size" data-v="' + s[0] + '" class="' + ((state.ui.size || 'md') === s[0] ? 'on' : '') + '">' + s[1] + '</button>';
     }).join('') + '</div>' +
     '<p class="hintline">للرجوع إلى الشكل الأول: <button class="linkbtn" data-act="reset-prefs">استعادة الأصلي</button></p>' +
-    '<p class="hintline" style="margin-top:10px">الإصدار ١٠</p>' +
+    '<p class="hintline" style="margin-top:10px">الإصدار ١١</p>' +
     '<div class="btnrow" style="margin-top:12px"><button class="btn btn-primary" data-act="close-sheet">حسنًا</button></div>';
   openSheet({ title: 'إعدادات', sub: 'اللون وحجم الخط', body: body });
 }
@@ -1652,7 +1652,7 @@ document.addEventListener('click', function (e) {
 
     case 'add-work': openForm('work', null, {}); break;
     case 'edit-work': t2 = findById(state.work, id); if (t2) openForm('work', t2, {}); break;
-    case 'del-work': delItem(state.work, id, 'حذف هذا العمل؟'); break;
+    case 'del-work': delItem(state.work, id, 'حذف هذا التاسك؟'); break;
     case 'toggle-work': t2 = findById(state.work, id); if (t2) { t2.done = !t2.done; touch(); render(); } break;
 
     case 'add-course': openForm('course', null, {}); break;
