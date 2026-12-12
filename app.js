@@ -162,7 +162,7 @@ function normalize(raw) {
   s.work = cleanList(raw.work, { text: 's', note: 's', done: 'b', follow: 'd' });
   s.courses = cleanList(raw.courses, { name: 's', total: 'n', done: 'n', note: 's', log: 'a' });
   s.courses.forEach(function (c) { c.log = cleanList(c.log, { date: 'd', text: 's' }); });
-  s.workshops = cleanList(raw.workshops, { name: 's', date: 'd', status: 's', note: 's' });
+  s.workshops = cleanList(raw.workshops, { name: 's', date: 'd', status: 's', note: 's', total: 'n', done: 'n' });
   s.books = cleanList(raw.books, { title: 's', total: 'n', read: 'n', note: 's' });
   s.subjects = cleanList(raw.subjects, { name: 's', resources: 's', target: 'n', done: 'n', week: 's' });
   s.dishes = cleanList(raw.dishes, { name: 's', skill: 's', date: 'd', note: 's' });
@@ -450,13 +450,13 @@ function todayFollow() {
    ========================================================= */
 var FORMS = {
   habit: {
-    title: 'عادة جديدة', editTitle: 'تعديل العادة',
+    title: 'إضافة عادة', editTitle: 'تعديل العادة',
     fields: [{ n: 'label', l: 'اسم العادة', t: 'text', ph: 'مشي نص ساعة', required: true }],
     save: function (d) { if (!d.label) return false; return { label: d.label.slice(0, 60) }; },
     coll: function () { return state.habits; }
   },
   wird: {
-    title: 'ورد جديد', editTitle: 'تعديل الورد',
+    title: 'إضافة ورد', editTitle: 'تعديل الورد',
     fields: [{ n: 'label', l: 'اسم الورد', t: 'text', ph: 'ورد القرآن', required: true }],
     save: function (d) { if (!d.label) return false; return { label: d.label.slice(0, 60) }; },
     coll: function () { return state.wirds; }
@@ -469,7 +469,7 @@ var FORMS = {
     coll: function (ctx) { return getDay(ctx.day || dk(), true).tasks; }
   },
   goal: {
-    title: 'هدف جديد', editTitle: 'تعديل الهدف',
+    title: 'إضافة هدف', editTitle: 'تعديل الهدف',
     fields: [{ n: 'title', l: 'الهدف', t: 'text', ph: 'أقرا ١٢ كتاب السنة دي', required: true },
       { n: 'group', l: 'المجموعة', t: 'select', opts: GOAL_GROUPS },
       { n: 'type', l: 'نوع التقدّم', t: 'select', opts: [{ v: 'pct', l: 'نسبة مئوية %' }, { v: 'count', l: 'عدد' }] },
@@ -525,7 +525,7 @@ var FORMS = {
     coll: function () { return state.charity; }
   },
   work: {
-    title: 'شغل جديد', editTitle: 'تعديل الشغل',
+    title: 'إضافة عمل', editTitle: 'تعديل الشغل',
     fields: [{ n: 'text', l: 'المهمة', t: 'text', ph: 'أبعت التقرير', required: true },
       { n: 'follow', l: 'متابعة يوم (اختياري)', t: 'date' },
       { n: 'note', l: 'ملاحظة', t: 'textarea' }],
@@ -533,10 +533,10 @@ var FORMS = {
     coll: function () { return state.work; }
   },
   course: {
-    title: 'كورس جديد', editTitle: 'تعديل الكورس',
+    title: 'إضافة كورس', editTitle: 'تعديل الكورس',
     fields: [{ n: 'name', l: 'اسم الكورس', t: 'text', ph: 'إنجليزي محادثة', required: true },
       { n: 'total', l: 'عدد الحصص الكلي', t: 'number', ph: '20', min: 0 },
-      { n: 'done', l: 'خلصتي كام حصة', t: 'number', ph: '0', min: 0 },
+      { n: 'done', l: 'الحصص المنجزة', t: 'number', ph: '0', min: 0 },
       { n: 'note', l: 'ملاحظة', t: 'textarea', ph: 'الهدف من الكورس' }],
     def: { total: 0, done: 0 },
     save: function (d) {
@@ -547,7 +547,7 @@ var FORMS = {
     coll: function () { return state.courses; }
   },
   courseLog: {
-    title: 'إيه اللي عملتيه؟', editTitle: 'تعديل اليوم',
+    title: 'ما الذي أنجزتِه؟', editTitle: 'تعديل اليوم',
     fields: [{ n: 'date', l: 'التاريخ', t: 'date' },
       { n: 'text', l: 'ما أنجزتِه أو تعلمتِه', t: 'textarea', ph: 'حصة ٥: المضارع البسيط + ١٠ كلمات جديدة', required: true }],
     def: { date: dk() },
@@ -555,20 +555,29 @@ var FORMS = {
     coll: function (ctx) { return ctx.course ? ctx.course.log : []; }
   },
   workshop: {
-    title: 'دورة جديدة', editTitle: 'تعديل الدورة',
+    title: 'إضافة دورة', editTitle: 'تعديل الدورة',
     fields: [{ n: 'name', l: 'اسم الدورة', t: 'text', ph: 'دورة إسعافات أولية', required: true },
       { n: 'date', l: 'البداية', t: 'date' },
-      { n: 'status', l: 'الحالة', t: 'select', opts: ['مسجّلة', 'مكمّلة', 'خلصت', 'ملغية'] },
+      { n: 'status', l: 'الحالة', t: 'select', opts: ['مسجّلة', 'مكمّلة', 'خلصت', 'منتهية', 'ملغية'] },
+      { n: 'total', l: 'عدد الجلسات', t: 'number', ph: '8', min: 0 },
+      { n: 'done', l: 'الجلسات المنجزة', t: 'number', ph: '0', min: 0 },
       { n: 'note', l: 'ملاحظات', t: 'textarea' }],
-    def: { status: 'مسجّلة', date: dk() },
-    save: function (d) { if (!d.name) return false; return { name: d.name.slice(0, 80), date: d.date || '', status: d.status || 'مسجّلة', note: (d.note || '').slice(0, 300) }; },
+    def: { status: 'مسجّلة', date: dk(), total: 0, done: 0 },
+    save: function (d) {
+      if (!d.name) return false;
+      var total = Math.max(0, toNum(d.total));
+      var done = clamp(toNum(d.done), 0, total || 9999);
+      var status = d.status || 'مسجّلة';
+      if (total > 0 && done >= total) status = 'منتهية';
+      return { name: d.name.slice(0, 80), date: d.date || '', status: status, total: total, done: done, note: (d.note || '').slice(0, 300) };
+    },
     coll: function () { return state.workshops; }
   },
   book: {
-    title: 'كتاب جديد', editTitle: 'تعديل الكتاب',
+    title: 'إضافة كتاب', editTitle: 'تعديل الكتاب',
     fields: [{ n: 'title', l: 'اسم الكتاب', t: 'text', ph: 'اسم الكتاب', required: true },
       { n: 'total', l: 'عدد الصفحات', t: 'number', ph: '300', min: 0 },
-      { n: 'read', l: 'قرأتي كام صفحة', t: 'number', ph: '0', min: 0 },
+      { n: 'read', l: 'الصفحات المقروءة', t: 'number', ph: '0', min: 0 },
       { n: 'note', l: 'ملاحظة', t: 'text' }],
     def: { total: 0, read: 0 },
     save: function (d) {
@@ -579,7 +588,7 @@ var FORMS = {
     coll: function () { return state.books; }
   },
   subject: {
-    title: 'مادة جديدة', editTitle: 'تعديل المادة',
+    title: 'إضافة مادة', editTitle: 'تعديل المادة',
     fields: [{ n: 'name', l: 'المادة', t: 'text', ph: 'فقه العبادات', required: true },
       { n: 'resources', l: 'المصادر', t: 'text', ph: 'كتاب + دروس صوتية' },
       { n: 'target', l: 'هدف الأسبوع (عدد دروس)', t: 'number', ph: '3', min: 0 },
@@ -602,7 +611,7 @@ var FORMS = {
     coll: function () { return state.dishes; }
   },
   weight: {
-    title: 'وزن جديد', editTitle: 'تعديل الوزن',
+    title: 'تسجيل وزن', editTitle: 'تعديل الوزن',
     fields: [{ n: 'kg', l: 'الوزن (كجم)', t: 'number', ph: '72.5', step: '0.1', min: 0, required: true },
       { n: 'date', l: 'التاريخ', t: 'date' }],
     def: { date: dk() },
@@ -614,7 +623,7 @@ var FORMS = {
     fields: [
       { n: 'title', l: 'الاسم', t: 'text', ph: 'بودكاست عن العادات', required: true },
       { n: 'url', l: 'الرابط (اختياري)', t: 'text', ph: 'https://example.com/episode', dir: 'ltr' },
-      { n: 'kind', l: 'نوعها', t: 'select', opts: [{ v: 'podcast', l: 'بودكاست' }, { v: 'video', l: 'فيديو' }, { v: 'course', l: 'دورة' }] },
+      { n: 'kind', l: 'نوعها', t: 'select', opts: [{ v: 'podcast', l: 'بودكاست' }, { v: 'video', l: 'فيديو' }] },
       { n: 'total', l: 'عدد الحلقات الكلي', t: 'number', ph: '20', min: 0 },
       { n: 'done', l: 'عدد الحلقات المنجزة', t: 'number', ph: '0', min: 0 }
     ],
@@ -629,7 +638,7 @@ var FORMS = {
         if (!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(u)) { toast('الرابط غير صحيح، يُرجى نسخه كاملًا'); return false; }
       }
       var total = Math.max(0, toNum(d.total));
-      return { title: d.title.slice(0, 90), url: u.slice(0, 500), kind: (d.kind === 'video' || d.kind === 'course') ? d.kind : 'podcast', total: total, done: clamp(toNum(d.done), 0, total || 9999) };
+      return { title: d.title.slice(0, 90), url: u.slice(0, 500), kind: d.kind === 'video' ? 'video' : 'podcast', total: total, done: clamp(toNum(d.done), 0, total || 9999) };
     },
     coll: function () { return state.listens; }
   },
@@ -642,10 +651,10 @@ var FORMS = {
     coll: function (ctx) { if (!ctx.listen) return []; if (!Array.isArray(ctx.listen.log)) ctx.listen.log = []; return ctx.listen.log; }
   },
   sleep: {
-    title: 'نومة جديدة', editTitle: 'تعديل النومة',
+    title: 'تسجيل نومة', editTitle: 'تعديل النومة',
     fields: [{ n: 'date', l: 'تاريخ النومة', t: 'date' },
-      { n: 'bed', l: 'نمتي الساعة', t: 'time' },
-      { n: 'wake', l: 'صحيتي الساعة', t: 'time' }],
+      { n: 'bed', l: 'ساعة النوم', t: 'time' },
+      { n: 'wake', l: 'ساعة الاستيقاظ', t: 'time' }],
     def: { date: dk(), bed: '23:00', wake: '07:00' },
     save: function (d) { if (!d.bed || !d.wake) return false; return { date: d.date || dk(), bed: d.bed, wake: d.wake }; },
     coll: function () { return state.sleeps; }
@@ -827,7 +836,7 @@ function viewTasks() {
         '<div class="item-body"><p class="item-t">' + esc(h.label) + '</p><p class="item-sub">سلسلة ' + habitStreak(h.id) + ' يوم</p></div>' +
         acts('edit-habit', 'del-habit', h.id) + '</li>';
     }).join('') + '</ul>' : '<p class="small muted">أضيفي عادة واحدة فقط في البداية، وأسهل ما يمكنك فعله كل يوم.</p>') +
-    '<button class="btn btn-sm" style="margin-top:10px" data-act="add-habit">+ عادة جديدة</button></section>' +
+    '<button class="btn btn-sm" style="margin-top:10px" data-act="add-habit">+ إضافة عادة</button></section>' +
     noteCard(k);
 }
 
@@ -863,7 +872,7 @@ function viewGoals() {
       }).join('')
     : emptyBox('لا توجد أهداف بعد', 'هدف واحد واضح أفضل من عشرة. سجّلي ما تتمنينه، ونحن نحسب التقدّم.');
   return head('الأهداف', doneCount + ' من ' + state.goals.length + ' خلصوا') +
-    '<button class="btn btn-primary btn-block" style="margin-bottom:12px" data-act="add-goal">+ هدف جديد</button>' + body;
+    '<button class="btn btn-primary btn-block" style="margin-bottom:12px" data-act="add-goal">+ إضافة هدف</button>' + body;
 }
 
 /* =========================================================
@@ -898,7 +907,7 @@ function viewSavings() {
     '<div style="display:flex;gap:8px;margin-top:10px"><span class="chip gold">' + ICON.flame.replace('<svg', '<svg style="width:12px;height:12px;vertical-align:-2px"') + ' سلسلة ' + st + ' أسبوع</span>' +
     '<span class="chip">' + deps.length + ' إيداع</span></div></section>' +
     '<section class="card"><div class="card-h"><h2>الإيداعات</h2><span class="side">' + money(total) + '</span></div>' + list +
-    '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-deposit">+ إيداع جديد</button></section>';
+    '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-deposit">+ إضافة إيداع</button></section>';
 }
 
 /* =========================================================
@@ -1009,7 +1018,7 @@ function viewHealth() {
         '<p class="hintline">' + (delta < 0 ? 'ناقصة ' + nf(Math.abs(delta), 1) + ' كجم من أول قياس. واصلي بهدوء.' : delta > 0 ? 'زائدة ' + nf(delta, 1) + ' كجم من أول قياس. الأرقام للمتابعة فقط.' : 'الوزن ثابت من أول قياس.') + '</p>' +
         '<ul class="list" style="margin-top:6px">' + wList + '</ul>'
       : emptyBox('نبدأ من رقم واحد', 'سجّلي وزنك اليوم كبداية، وبعدها يُظهر أي قياس جديد الفرق.')) +
-    '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-weight">+ قياس وزن</button></section>' +
+    '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-weight">+ تسجيل وزن</button></section>' +
     '<section class="card"><div class="card-h"><h2>النوم</h2><span class="side">' + (ls ? 'متوسط ' + nf(avg, 1) + ' ساعة' : 'فارغ بعد') + '</span></div>' +
     (ls ? '<div class="stats"><div class="stat gold"><div class="k">آخر نومة</div><div class="v">' + nf(sleepHours(ls), 1) + ' ساعة</div></div>' +
       '<div class="stat"><div class="k">نمتي</div><div class="v">' + esc(ls.bed) + '</div></div>' +
@@ -1068,7 +1077,7 @@ function viewCourses() {
       '</div></div></article>';
   }).join('') : emptyBox('لا توجد كورسات بعد', 'أي كورس تبدأينه، سجّليه هنا مع الحصص والتقدّم وما تعلمتيه.');
   return head('العلم والتطوير', 'كورسات ودورات وطلب علم', true) + learnSeg() +
-    body + '<button class="btn btn-primary btn-block" data-act="add-course">+ كورس جديد</button>';
+    body + '<button class="btn btn-primary btn-block" data-act="add-course">+ إضافة كورس</button>';
 }
 
 /* =========================================================
@@ -1077,16 +1086,20 @@ function viewCourses() {
 function viewWorkshops() {
   var ws = state.workshops.slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
   var body = ws.length ? ws.map(function (w) {
-    var cls = w.status === 'خلصت' ? 'ok' : (w.status === 'ملغية' ? 'warn' : '');
+    var total = toNum(w.total), done = toNum(w.done);
+    var cls = (w.status === 'خلصت' || w.status === 'منتهية') ? 'ok' : (w.status === 'ملغية' ? 'warn' : '');
     return '<article class="card"><div class="card-h"><h2>' + esc(w.name) + '</h2><span class="pill ' + cls + '">' + esc(w.status) + '</span></div>' +
-      '<p class="item-sub">' + (w.date ? 'البداية ' + shortDate(w.date) : 'من غير تاريخ') + '</p>' +
+      '<p class="item-sub">' + (w.date ? 'البداية ' + shortDate(w.date) : 'من غير تاريخ') + (total ? ' · ' + done + ' من ' + total + ' جلسة' : '') + '</p>' +
+      (total ? '<div class="bar" style="margin-top:8px"><i style="width:' + pct(done, total) + '%"></i></div>' : '<p class="hintline">لتتبّع الجلسات، اختاري «تعديل» وحددي عدد الجلسات.</p>') +
       (w.note ? '<p class="item-n" style="margin-top:6px">' + esc(w.note) + '</p>' : '') +
-      '<div style="display:flex;justify-content:flex-end;gap:6px;margin-top:10px">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px">' +
+      '<button class="btn btn-sm" data-act="workshop-plus" data-id="' + w.id + '">+ جلسة</button>' +
+      '<div style="display:flex;gap:6px">' +
       '<button class="iconbtn" data-act="edit-workshop" data-id="' + w.id + '" aria-label="تعديل">' + ICON.pencil + '</button>' +
-      '<button class="iconbtn danger" data-act="del-workshop" data-id="' + w.id + '" aria-label="مسح">' + ICON.trash + '</button></div></article>';
+      '<button class="iconbtn danger" data-act="del-workshop" data-id="' + w.id + '" aria-label="حذف">' + ICON.trash + '</button></div></div></article>';
   }).join('') : emptyBox('لا توجد دورات بعد', 'أي دورة سجّلتيها أو تنوين تسجيلها، أضيفيها هنا بتاريخها وحالتها.');
   return head('العلم والتطوير', 'الدورات والورش', true) + learnSeg() +
-    body + '<button class="btn btn-primary btn-block" data-act="add-workshop">+ دورة جديدة</button>';
+    body + '<button class="btn btn-primary btn-block" data-act="add-workshop">+ إضافة دورة</button>';
 }
 
 /* =========================================================
@@ -1111,10 +1124,10 @@ function viewReading() {
   }).join('') + '</ul>' : emptyBox('عاداتك فارغة بعد', 'عادة صغيرة كل يوم أقوى من عشر خطط. ابدئي بواحدة.');
   return head('العادات', 'القراءة والعادات اليومية', true) + wellSeg() +
     '<section class="card"><div class="card-h"><h2>عاداتي اليوم</h2><span class="side">' + state.habits.filter(function (h) { return habitTicked(k, h.id); }).length + '/' + state.habits.length + '</span></div>' +
-    habits + '<button class="btn btn-sm" style="margin-top:10px" data-act="add-habit">+ عادة جديدة</button></section>' +
+    habits + '<button class="btn btn-sm" style="margin-top:10px" data-act="add-habit">+ إضافة عادة</button></section>' +
     '<div class="card-h" style="margin:12px 2px 8px"><h2>كتبي</h2><span class="side">' + state.books.length + '</span></div>' +
     (books || emptyBox('لا يوجد كتاب بعد', 'كتاب واحد تحبينه يكفي للبداية. سجّلي عدد الصفحات ونحن نحسب التقدّم.')) +
-    '<button class="btn btn-primary btn-block" data-act="add-book">+ كتاب جديد</button>';
+    '<button class="btn btn-primary btn-block" data-act="add-book">+ إضافة كتاب</button>';
 }
 
 /* =========================================================
@@ -1134,7 +1147,7 @@ function viewLearning() {
       '<button class="iconbtn danger" data-act="del-subject" data-id="' + s.id + '" aria-label="مسح">' + ICON.trash + '</button></div></div></article>';
   }).join('') : emptyBox('خطة العلم فارغة بعد', 'اختاري مادة واحدة، وحددي هدفًا صغيرًا للأسبوع، وأضيفي درسًا كلما انتهيتِ.');
   return head('العلم والتطوير', 'طلب العلم والمواد', true) + learnSeg() + body +
-    '<button class="btn btn-primary btn-block" data-act="add-subject">+ مادة جديدة</button>';
+    '<button class="btn btn-primary btn-block" data-act="add-subject">+ إضافة مادة</button>';
 }
 
 /* =========================================================
@@ -1157,9 +1170,9 @@ function viewCooking() {
       '<div class="stat gold"><div class="k">الأسبوع ده</div><div class="v">' + n + '</div></div>' +
       '<div class="stat"><div class="k">الباقي</div><div class="v">' + Math.max(0, t - n) + '</div></div></div>' +
       '<div class="bar"><i style="width:' + p + '%"></i></div>'
-      : emptyBox('حددي هدفًا بسيطًا', 'مثال: أكلة جديدة كل أسبوع. اختاري «تعديل» واكتبي الرقم.')) + '</section>' +
+      : emptyBox('حددي هدفًا بسيطًا', 'مثال: إضافة أكلة كل أسبوع. اختاري «تعديل» واكتبي الرقم.')) + '</section>' +
     '<section class="card"><div class="card-h"><h2>الأكلات التي تعلمتها</h2><span class="side">' + dishes.length + '</span></div>' + body +
-    '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-dish">+ أكلة جديدة</button></section>';
+    '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-dish">+ إضافة أكلة</button></section>';
 }
 
 /* =========================================================
@@ -1192,7 +1205,7 @@ function viewWirds() {
         acts('edit-wird', 'del-wird', w.id) + '</li>';
     }).join('') + '</ul>'
       : emptyBox('لا توجد أوراد بعد', 'أضيفي ما تحبين متابعته، مثل ورد القرآن أو أذكار الصباح والمساء.')) +
-    '<button class="btn btn-sm" style="margin-top:10px" data-act="add-wird">+ ورد جديد</button></section>';
+    '<button class="btn btn-sm" style="margin-top:10px" data-act="add-wird">+ إضافة ورد</button></section>';
   return head('العادات', 'الأوراد والعبادات', true) + wellSeg() +
     '<section class="card"><div class="card-h"><h2>المتبقي اليوم</h2><span class="side">' + (pD + wDone) + ' من ' + (5 + wTotal) + '</span></div>' +
     remHTML +
@@ -1213,7 +1226,7 @@ function viewListens() {
     (epTotal ? '<p class="hintline">الحلقات: ' + epDone + ' من ' + epTotal + '.</p>' : '') + '</section>' : '';
   var cards = items.map(function (it) {
     var isVid = it.kind === 'video';
-    var kindLabel = it.kind === 'video' ? 'فيديو' : (it.kind === 'course' ? 'دورة' : 'بودكاست');
+    var kindLabel = it.kind === 'video' ? 'فيديو' : 'بودكاست';
     var fin = isDone(it);
     var total = toNum(it.total), done = toNum(it.done);
     var p = total > 0 ? pct(done, total) : (fin ? 100 : 0);
@@ -1343,7 +1356,7 @@ function editSavings() {
 function editCookTarget() {
   openSheet({
     title: 'هدف الطبخ الأسبوعي',
-    sub: 'كم أكلة جديدة في الأسبوع؟',
+    sub: 'كم إضافة أكلة في الأسبوع؟',
     body: '<form id="ck-form"><div class="field"><label for="ckt">عدد الأكلات</label>' +
       '<input class="input" id="ckt" name="n" type="number" inputmode="numeric" min="0" placeholder="2" value="' + (state.cookingTarget || '') + '"></div>' +
       '<div class="btnrow" style="margin-top:8px"><button class="btn btn-primary" type="submit">احفظي</button>' +
@@ -1658,6 +1671,16 @@ document.addEventListener('click', function (e) {
     case 'add-workshop': openForm('workshop', null, {}); break;
     case 'edit-workshop': t2 = findById(state.workshops, id); if (t2) openForm('workshop', t2, {}); break;
     case 'del-workshop': delItem(state.workshops, id, 'حذف الدورة؟'); break;
+    case 'workshop-plus':
+      t2 = findById(state.workshops, id);
+      if (t2) {
+        var wt = toNum(t2.total);
+        if (!wt) { openForm('workshop', t2, {}); break; }
+        t2.done = clamp(toNum(t2.done) + 1, 0, wt);
+        if (t2.done >= wt) t2.status = 'منتهية';
+        touch(); render(); toast(t2.done >= wt ? 'اكتملت الجلسات، أحسنت' : 'جلسة إضافية، أحسنت');
+      }
+      break;
 
     case 'add-book': openForm('book', null, {}); break;
     case 'edit-book': t2 = findById(state.books, id); if (t2) openForm('book', t2, {}); break;
