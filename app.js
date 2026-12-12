@@ -1493,6 +1493,7 @@ function openSettings() {
       return '<button data-act="set-size" data-v="' + s[0] + '" class="' + ((state.ui.size || 'md') === s[0] ? 'on' : '') + '">' + s[1] + '</button>';
     }).join('') + '</div>' +
     '<p class="hintline">للرجوع إلى الشكل الأول: <button class="linkbtn" data-act="reset-prefs">استعادة الأصلي</button></p>' +
+    '<p class="hintline" style="margin-top:10px">الإصدار ١٠</p>' +
     '<div class="btnrow" style="margin-top:12px"><button class="btn btn-primary" data-act="close-sheet">حسنًا</button></div>';
   openSheet({ title: 'إعدادات', sub: 'اللون وحجم الخط', body: body });
 }
@@ -1831,7 +1832,14 @@ setInterval(tick, 1000);
 watchHostBadge();
 
 if ('serviceWorker' in navigator) {
+  var swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    /* مرة واحدة فقط، وفقط لو كان فيه نسخة قديمة مسيطرة قبل كده */
+    if (swReloaded || !navigator.serviceWorker.controller) return;
+    swReloaded = true;
+    location.reload();
+  });
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
   });
 }
