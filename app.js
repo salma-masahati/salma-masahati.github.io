@@ -471,10 +471,10 @@ var FORMS = {
   goal: {
     title: 'هدف جديد', editTitle: 'تعديل الهدف',
     fields: [{ n: 'title', l: 'الهدف', t: 'text', ph: 'أقرا ١٢ كتاب السنة دي', required: true },
-      { n: 'group', l: 'بيتبع إيه', t: 'select', opts: GOAL_GROUPS },
+      { n: 'group', l: 'المجموعة', t: 'select', opts: GOAL_GROUPS },
       { n: 'type', l: 'نوع التقدّم', t: 'select', opts: [{ v: 'pct', l: 'نسبة مئوية %' }, { v: 'count', l: 'عدد' }] },
       { n: 'target', l: 'الهدف رقمه كام (لو عدد)', t: 'number', ph: '12', min: 1 },
-      { n: 'current', l: 'وصلتي لكام دلوقتي', t: 'number', ph: '0', min: 0 },
+      { n: 'current', l: 'الوضع الحالي', t: 'number', ph: '0', min: 0 },
       { n: 'note', l: 'ملاحظة', t: 'textarea', ph: 'ليه الهدف ده مهم؟' }],
     def: { group: 'شخصي', type: 'pct', target: 100, current: 0 },
     save: function (d) {
@@ -508,7 +508,7 @@ var FORMS = {
     title: 'مصروف جديد', editTitle: 'تعديل المصروف',
     fields: [{ n: 'amount', l: 'المبلغ (ج.م)', t: 'number', ph: '150', min: 0, required: true },
       { n: 'date', l: 'التاريخ', t: 'date' },
-      { n: 'category', l: 'على إيه', t: 'select', opts: CATS },
+      { n: 'category', l: 'على أي بند', t: 'select', opts: CATS },
       { n: 'note', l: 'ملاحظة', t: 'text', ph: 'عيش وجبنة' }],
     def: { date: dk(), category: 'أكل وشرب' },
     save: function (d) { var a = toNum(d.amount); if (a <= 0) return false; return { amount: a, date: d.date || dk(), category: d.category || 'تاني', note: (d.note || '').slice(0, 120) }; },
@@ -549,7 +549,7 @@ var FORMS = {
   courseLog: {
     title: 'إيه اللي عملتيه؟', editTitle: 'تعديل اليوم',
     fields: [{ n: 'date', l: 'التاريخ', t: 'date' },
-      { n: 'text', l: 'عملتي/اتعلمتي إيه', t: 'textarea', ph: 'حصة ٥: المضارع البسيط + ١٠ كلمات جديدة', required: true }],
+      { n: 'text', l: 'ما أنجزتِه أو تعلمتِه', t: 'textarea', ph: 'حصة ٥: المضارع البسيط + ١٠ كلمات جديدة', required: true }],
     def: { date: dk() },
     save: function (d) { if (!d.text) return false; return { date: d.date || dk(), text: d.text.slice(0, 400) }; },
     coll: function (ctx) { return ctx.course ? ctx.course.log : []; }
@@ -610,26 +610,26 @@ var FORMS = {
     coll: function () { return state.weights; }
   },
   listen: {
-    title: 'حاجة جديدة للاستماع', editTitle: 'تعديل حاجة للاستماع',
+    title: 'عنصر جديد للاستماع', editTitle: 'تعديل عنصر الاستماع',
     fields: [
-      { n: 'title', l: 'اسمها إيه', t: 'text', ph: 'بودكاست عن العادات', required: true },
-      { n: 'url', l: 'اللينك (لو معاكي)', t: 'text', ph: 'https://example.com/episode', dir: 'ltr' },
-      { n: 'kind', l: 'نوعها', t: 'select', opts: [{ v: 'podcast', l: 'بودكاست' }, { v: 'video', l: 'فيديو' }] },
+      { n: 'title', l: 'الاسم', t: 'text', ph: 'بودكاست عن العادات', required: true },
+      { n: 'url', l: 'الرابط (اختياري)', t: 'text', ph: 'https://example.com/episode', dir: 'ltr' },
+      { n: 'kind', l: 'نوعها', t: 'select', opts: [{ v: 'podcast', l: 'بودكاست' }, { v: 'video', l: 'فيديو' }, { v: 'course', l: 'دورة' }] },
       { n: 'total', l: 'عدد الحلقات الكلي', t: 'number', ph: '20', min: 0 },
-      { n: 'done', l: 'سمعتي كام حلقة', t: 'number', ph: '0', min: 0 }
+      { n: 'done', l: 'عدد الحلقات المنجزة', t: 'number', ph: '0', min: 0 }
     ],
     def: { kind: 'podcast', total: 0, done: 0 },
-    hint: 'إن أضفتِ رابطًا، اضغطي على الاسم ليُفتح.',
+    hint: 'إن أضفتِ رابطًا، اختاري الاسم لفتحه.',
     save: function (d) {
-      if (!d.title) { toast('اكتبي الاسم أولًا'); return false; }
+      if (!d.title) { toast('الاسم مطلوب'); return false; }
       var u = (d.url || '').trim();
       if (u) {
         if (/^(javascript|data|vbscript):/i.test(u)) { toast('هذا الرابط غير مناسب'); return false; }
         if (!/^https?:\/\//i.test(u)) u = 'https://' + u.replace(/^\/+/, '');
-        if (!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(u)) { toast('الرابط غير صحيح، جرّبي نسخه كاملًا'); return false; }
+        if (!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(u)) { toast('الرابط غير صحيح، يُرجى نسخه كاملًا'); return false; }
       }
       var total = Math.max(0, toNum(d.total));
-      return { title: d.title.slice(0, 90), url: u.slice(0, 500), kind: d.kind === 'video' ? 'video' : 'podcast', total: total, done: clamp(toNum(d.done), 0, total || 9999) };
+      return { title: d.title.slice(0, 90), url: u.slice(0, 500), kind: (d.kind === 'video' || d.kind === 'course') ? d.kind : 'podcast', total: total, done: clamp(toNum(d.done), 0, total || 9999) };
     },
     coll: function () { return state.listens; }
   },
@@ -766,7 +766,7 @@ function taskRow(t, k, withActs) {
 function noteCard(k) {
   var d = getDay(k, false);
   return '<section class="card"><div class="card-h"><h2>ملاحظة سريعة</h2><span class="side">بتتحفظ لوحدها</span></div>' +
-    '<textarea class="input" data-note="' + k + '" rows="3" placeholder="أي حاجة في دماغك دلوقتي…">' + esc((d && d.note) || '') + '</textarea></section>';
+    '<textarea class="input" data-note="' + k + '" rows="3" placeholder="أي شيء في ذهنك الآن…">' + esc((d && d.note) || '') + '</textarea></section>';
 }
 function backupCard() {
   var last = state.lastBackup ? 'آخر نسخة: ' + shortDate(state.lastBackup.slice(0, 10)) : 'لم تأخذي نسخة بعد';
@@ -786,7 +786,7 @@ function viewHome() {
   var shown = tasks.slice(0, 4);
   var tasksBody = tasks.length
     ? '<ul class="list">' + shown.map(function (t) { return taskRow(t, k, false); }).join('') + '</ul>'
-    : emptyBox('لا توجد مهام اليوم', 'اكتبي أول مهمة تريدين إنجازها، ولو كانت صغيرة.');
+    : emptyBox('لا توجد مهام اليوم', 'سجّلي أول مهمة تريدين إنجازها، ولو كانت صغيرة.');
   var habitBody = state.habits.length
     ? '<div class="chips">' + state.habits.map(function (h) {
         var on = habitTicked(k, h.id);
@@ -816,7 +816,7 @@ function viewTasks() {
     ? '<ul class="list">' + tasks.map(function (t) { return taskRow(t, k, true); }).join('') + '</ul>'
     : emptyBox('قائمة اليوم فارغة', 'أول مهمة تكتبينها هي أول خطوة في تقييم اليوم. ابدئي بواحدة صغيرة.');
   return head('المهام', 'مهام اليوم · ' + tD + ' خلصوا') +
-    '<section class="card"><div class="card-h"><h2>النهارده</h2><span class="side">' + tD + ' من ' + tasks.length + '</span></div>' +
+    '<section class="card"><div class="card-h"><h2>اليوم</h2><span class="side">' + tD + ' من ' + tasks.length + '</span></div>' +
     body +
     '<form class="add" data-form="quick-task" autocomplete="off"><input class="input" name="text" placeholder="مهمة جديدة…" maxlength="140" enterkeyhint="done" aria-label="مهمة جديدة"><button class="btn btn-primary" type="submit">أضيفي</button></form>' +
     '<p class="hintline">التقييم يُحسب من الروتين والمهام التي تنجزينها كل يوم. يمكنك الرجوع إلى أي يوم من «السجل» وتعديله.</p>' +
@@ -861,7 +861,7 @@ function viewGoals() {
         return '<div class="card-h" style="margin:12px 2px 8px"><h2>' + esc(gr) + '</h2><span class="side">' + groups[gr].length + '</span></div>' +
           groups[gr].map(goalCard).join('');
       }).join('')
-    : emptyBox('لا توجد أهداف بعد', 'هدف واحد واضح أفضل من عشرة. اكتبي ما تتمنينه، ونحن نحسب التقدّم.');
+    : emptyBox('لا توجد أهداف بعد', 'هدف واحد واضح أفضل من عشرة. سجّلي ما تتمنينه، ونحن نحسب التقدّم.');
   return head('الأهداف', doneCount + ' من ' + state.goals.length + ' خلصوا') +
     '<button class="btn btn-primary btn-block" style="margin-bottom:12px" data-act="add-goal">+ هدف جديد</button>' + body;
 }
@@ -894,7 +894,7 @@ function viewSavings() {
         '<div class="bar ok"><i style="width:' + p + '%"></i></div>' +
         '<div style="display:flex;justify-content:space-between;margin-top:7px" class="tiny"><span>' + pctS(p) + ' من الهدف</span>' +
         '<span>' + (sv.months ? 'حوالي ' + money(perMonth) + ' في الشهر على ' + sv.months + ' شهر' : 'من غير مدة محددة') + '</span></div>'
-      : emptyBox('حددي هدفك', 'مثال: ١٢٠٠٠ جنيه في ١٢ شهرًا. اضغطي «تعديل» واكتبي الأرقام.')) +
+      : emptyBox('حددي هدفك', 'مثال: ١٢٠٠٠ جنيه في ١٢ شهرًا. اختاري «تعديل» واكتبي الأرقام.')) +
     '<div style="display:flex;gap:8px;margin-top:10px"><span class="chip gold">' + ICON.flame.replace('<svg', '<svg style="width:12px;height:12px;vertical-align:-2px"') + ' سلسلة ' + st + ' أسبوع</span>' +
     '<span class="chip">' + deps.length + ' إيداع</span></div></section>' +
     '<section class="card"><div class="card-h"><h2>الإيداعات</h2><span class="side">' + money(total) + '</span></div>' + list +
@@ -1015,7 +1015,7 @@ function viewHealth() {
       '<div class="stat"><div class="k">نمتي</div><div class="v">' + esc(ls.bed) + '</div></div>' +
       '<div class="stat"><div class="k">صحيتي</div><div class="v">' + esc(ls.wake) + '</div></div></div>' +
       '<ul class="list" style="margin-top:6px">' + sList + '</ul>'
-      : emptyBox('نومك يُحسب تلقائيًا', 'اكتبي ساعة النوم وساعة الاستيقاظ، وتُحسب الساعات تلقائيًا حتى لو نمتِ بعد منتصف الليل.')) +
+      : emptyBox('نومك يُحسب تلقائيًا', 'سجّلي ساعة النوم وساعة الاستيقاظ، وتُحسب الساعات تلقائيًا حتى لو كان النوم بعد منتصف الليل.')) +
     '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-sleep">+ نومة</button></section>' +
     waterCard(dk());
 }
@@ -1157,7 +1157,7 @@ function viewCooking() {
       '<div class="stat gold"><div class="k">الأسبوع ده</div><div class="v">' + n + '</div></div>' +
       '<div class="stat"><div class="k">الباقي</div><div class="v">' + Math.max(0, t - n) + '</div></div></div>' +
       '<div class="bar"><i style="width:' + p + '%"></i></div>'
-      : emptyBox('حددي هدفًا بسيطًا', 'مثال: أكلة جديدة كل أسبوع. اضغطي «تعديل» واكتبي الرقم.')) + '</section>' +
+      : emptyBox('حددي هدفًا بسيطًا', 'مثال: أكلة جديدة كل أسبوع. اختاري «تعديل» واكتبي الرقم.')) + '</section>' +
     '<section class="card"><div class="card-h"><h2>الأكلات التي تعلمتها</h2><span class="side">' + dishes.length + '</span></div>' + body +
     '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-dish">+ أكلة جديدة</button></section>';
 }
@@ -1196,7 +1196,7 @@ function viewWirds() {
   return head('العادات', 'الأوراد والعبادات', true) + wellSeg() +
     '<section class="card"><div class="card-h"><h2>المتبقي اليوم</h2><span class="side">' + (pD + wDone) + ' من ' + (5 + wTotal) + '</span></div>' +
     remHTML +
-    '<p class="hintline">اضغطي على أي عنصر ليُسجَّل انتهاؤه.</p></section>' +
+    '<p class="hintline">اختاري أي عنصر لتسجيل انتهائه.</p></section>' +
     prayers + wirds;
 }
 
@@ -1213,17 +1213,19 @@ function viewListens() {
     (epTotal ? '<p class="hintline">الحلقات: ' + epDone + ' من ' + epTotal + '.</p>' : '') + '</section>' : '';
   var cards = items.map(function (it) {
     var isVid = it.kind === 'video';
+    var kindLabel = it.kind === 'video' ? 'فيديو' : (it.kind === 'course' ? 'دورة' : 'بودكاست');
     var fin = isDone(it);
     var total = toNum(it.total), done = toNum(it.done);
-    var p = total > 0 ? pct(done, total) : (done > 0 ? 100 : 0);
+    var p = total > 0 ? pct(done, total) : (fin ? 100 : 0);
     var logs = (it.log || []).slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 2);
     var name = it.url
       ? '<a class="openlink" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">' + esc(it.title) + '</a>'
       : esc(it.title);
     return '<article class="card"' + (fin ? ' style="border-color:var(--ok)"' : '') + '><div class="card-h"><h2>' + name + '</h2><span class="side">' +
-      (total ? done + '/' + total + ' حلقة' : (fin ? 'منتهٍ' : done + ' حلقة')) + '</span></div>' +
-      '<p class="item-sub"><span class="pill' + (isVid ? ' ok' : '') + '">' + (isVid ? 'فيديو' : 'بودكاست') + '</span></p>' +
+      (total ? done + '/' + total + ' حلقة' : (fin ? 'منتهٍ' : 'بلا حلقات')) + '</span></div>' +
+      '<p class="item-sub"><span class="pill' + (isVid ? ' ok' : '') + '">' + kindLabel + '</span></p>' +
       '<div class="bar" style="margin-top:8px"><i style="width:' + p + '%"></i></div>' +
+      (total ? '' : '<p class="hintline">لتتبّع الحلقات، اختاري «تعديل» وحددي عدد الحلقات.</p>') +
       (logs.length ? '<div style="margin-top:8px">' + logs.map(function (l) {
         return '<p class="item-n">· ' + shortDate(l.date) + ' · ' + esc(l.text) + '</p>';
       }).join('') + '</div>' : '') +
@@ -1293,7 +1295,7 @@ function viewLog() {
     '<div class="stat gold"><div class="k">متوسط آخر أسبوع</div><div class="v">' + avg + '</div></div>' +
     '<div class="stat"><div class="k">سلسلة</div><div class="v">' + streak() + ' يوم</div></div>' +
     '<div class="stat"><div class="k">أيام متسجلة</div><div class="v">' + keys.length + '</div></div></div>' +
-    '<p class="hintline">كل يوم يُسجَّل وحده. اضغطي على أي يوم لعرض تفاصيله وتعديلها.</p></section>' +
+    '<p class="hintline">كل يوم يُسجَّل وحده. اختاري أي يوم لعرض تفاصيله وتعديلها.</p></section>' +
     (keys.length ? '<section class="card"><div class="card-h"><h2>الأيام</h2><span class="side">الأحدث الأول</span></div><ul class="loglist">' + rows + '</ul></section>'
       : '<section class="card">' + emptyBox('السجل فارغ بعد', 'أول يوم تكتبين فيه مهمة أو ملاحظة سيظهر هنا بتقييمه.') + '</section>');
 }
