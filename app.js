@@ -7,7 +7,7 @@
 var KEY = 'salma.dash.v1';
 var CORRUPT_KEY = 'salma.dash.v1.corrupt';
 var SCHEMA = 1;
-var THEME_IDS = ['original', 'night', 'olive', 'plum'];
+var THEME_IDS = ['original', 'night', 'olive', 'plum', 'sea', 'rose', 'sand'];
 var SIZE_IDS = ['sm', 'md', 'lg'];
 var CUP_ML = 250, WATER_TARGET = 12, CHARITY_RATE = 0.10;
 var CATS = ['أكل وشرب', 'مواصلات', 'بيت', 'فواتير', 'صحة', 'تعليم', 'هدايا', 'خروجات', 'تاني'];
@@ -168,7 +168,7 @@ function normalize(raw) {
   s.dishes = cleanList(raw.dishes, { name: 's', skill: 's', date: 'd', note: 's' });
   s.weights = cleanList(raw.weights, { kg: 'n', date: 'd' });
   s.sleeps = cleanList(raw.sleeps, { date: 'd', bed: 't', wake: 't' });
-  s.listens = cleanList(raw.listens, { title: 's', url: 's', kind: 's' });
+  s.listens = cleanList(raw.listens, { title: 's', url: 's', kind: 's', total: 'n', done: 'n', finished: 'b', log: 'a' });
   s.cookingTarget = n1(raw.cookingTarget);
   s.lastBackup = s1(raw.lastBackup);
   var ui = raw.ui && typeof raw.ui === 'object' ? raw.ui : {};
@@ -189,13 +189,13 @@ function load() {
     return normalize(JSON.parse(raw));
   } catch (e) {
     try { localStorage.setItem(CORRUPT_KEY, raw); } catch (_) {}
-    setTimeout(function () { toast('الحفظ القديم كان فيه مشكلة، بدأنا صفحة جديدة — النسخة القديمة محفوظة على الجهاز'); }, 800);
+    setTimeout(function () { toast('كان في الحفظ السابق مشكلة، وبدأنا صفحة جديدة، والنسخة القديمة محفوظة على الجهاز'); }, 800);
     return blank();
   }
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); }
-  catch (e) { toast('مش قادرة أحفظ — مساحة التليفون ممكن تكون مليانة'); }
+  catch (e) { toast('تعذّر الحفظ، قد تكون مساحة الهاتف ممتلئة'); }
 }
 function touch() { state.updatedAt = nowISO(); save(); }
 
@@ -247,7 +247,7 @@ function openSheet(o) {
   var root = $('#sheet-root');
   root.innerHTML = '<div class="sheet-wrap"><div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(o.title) + '">' +
     '<div class="grab"></div>' +
-    '<div class="sheet-h"><h2>' + esc(o.title) + '</h2><button class="iconbtn" data-act="close-sheet" aria-label="قفل">' + ICON.x + '</button></div>' +
+    '<div class="sheet-h"><h2>' + esc(o.title) + '</h2><button class="iconbtn" data-act="close-sheet" aria-label="إغلاق">' + ICON.x + '</button></div>' +
     (o.sub ? '<p class="sheet-sub">' + esc(o.sub) + '</p>' : '') +
     '<div class="sheet-body">' + o.body + '</div></div></div>';
   document.body.classList.add('no-scroll');
@@ -262,10 +262,10 @@ function closeSheet() {
 }
 function askConfirm(o) {
   openSheet({
-    title: o.title || 'متأكدة؟',
+    title: o.title || 'هل أنت متأكدة؟',
     body: '<p class="small muted" style="margin-bottom:14px">' + esc(o.msg) + '</p>' +
       '<div class="btnrow"><button class="btn btn-primary" data-act="no">لا، رجوع</button>' +
-      '<button class="btn btn-danger" data-act="yes">' + esc(o.yes || 'أيوه امسحي') + '</button></div>',
+      '<button class="btn btn-danger" data-act="yes">' + esc(o.yes || 'نعم، احذفي') + '</button></div>',
     onMount: function (root) {
       $('[data-act="yes"]', root).addEventListener('click', function () { closeSheet(); o.onYes(); });
       $('[data-act="no"]', root).addEventListener('click', closeSheet);
@@ -321,7 +321,7 @@ function openForm(name, item, ctx) {
         touch();
         closeSheet();
         render();
-        toast(item ? 'اتعدّل' : 'اتضاف');
+        toast(item ? 'تم التعديل' : 'تمت الإضافة');
         if (f.after) f.after(item, ctx || {});
       });
       var first = $('input,textarea', form);
@@ -462,9 +462,9 @@ var FORMS = {
     coll: function () { return state.wirds; }
   },
   task: {
-    title: 'تاسك جديد', editTitle: 'تعديل التاسك',
-    fields: [{ n: 'text', l: 'التاسك', t: 'text', ph: 'اتصلي بالدكتورة', required: true },
-      { n: 'note', l: 'ملاحظة (لو حبيتي)', t: 'textarea', ph: 'أي تفاصيل صغيرة' }],
+    title: 'مهمة جديدة', editTitle: 'تعديل المهمة',
+    fields: [{ n: 'text', l: 'المهمة', t: 'text', ph: 'اتصلي بالدكتورة', required: true },
+      { n: 'note', l: 'ملاحظة (اختياري)', t: 'textarea', ph: 'أي تفاصيل صغيرة' }],
     save: function (d, it) { if (!d.text) return false; return { text: d.text.slice(0, 140), note: (d.note || '').slice(0, 300), done: it && it.done ? true : false }; },
     coll: function (ctx) { return getDay(ctx.day || dk(), true).tasks; }
   },
@@ -518,7 +518,7 @@ var FORMS = {
     title: 'صدقة اتطلعت', editTitle: 'تعديل الصدقة',
     fields: [{ n: 'amount', l: 'المبلغ (ج.م)', t: 'number', ph: '100', min: 0, required: true },
       { n: 'date', l: 'التاريخ', t: 'date' },
-      { n: 'to', l: 'لمين (لو حبيتي)', t: 'text', ph: 'أسرة، جمعية…' },
+      { n: 'to', l: 'لمين (إن أردتِ)', t: 'text', ph: 'أسرة، جمعية…' },
       { n: 'note', l: 'ملاحظة', t: 'text' }],
     def: { date: dk() },
     save: function (d) { var a = toNum(d.amount); if (a <= 0) return false; return { amount: a, date: d.date || dk(), to: (d.to || '').slice(0, 60), note: (d.note || '').slice(0, 120) }; },
@@ -614,21 +614,32 @@ var FORMS = {
     fields: [
       { n: 'title', l: 'اسمها إيه', t: 'text', ph: 'بودكاست عن العادات', required: true },
       { n: 'url', l: 'اللينك (لو معاكي)', t: 'text', ph: 'https://example.com/episode', dir: 'ltr' },
-      { n: 'kind', l: 'نوعها', t: 'select', opts: [{ v: 'podcast', l: 'بودكاست' }, { v: 'video', l: 'فيديو' }] }
+      { n: 'kind', l: 'نوعها', t: 'select', opts: [{ v: 'podcast', l: 'بودكاست' }, { v: 'video', l: 'فيديو' }] },
+      { n: 'total', l: 'عدد الحلقات الكلي', t: 'number', ph: '20', min: 0 },
+      { n: 'done', l: 'سمعتي كام حلقة', t: 'number', ph: '0', min: 0 }
     ],
-    def: { kind: 'podcast' },
-    hint: 'لو حطيتي لينك، دوسي على الاسم وهيتفتح عندك.',
+    def: { kind: 'podcast', total: 0, done: 0 },
+    hint: 'إن أضفتِ رابطًا، اضغطي على الاسم ليُفتح.',
     save: function (d) {
-      if (!d.title) { toast('اكتبي اسمها الأول'); return false; }
+      if (!d.title) { toast('اكتبي الاسم أولًا'); return false; }
       var u = (d.url || '').trim();
       if (u) {
-        if (/^(javascript|data|vbscript):/i.test(u)) { toast('اللينك ده مش مناسب'); return false; }
+        if (/^(javascript|data|vbscript):/i.test(u)) { toast('هذا الرابط غير مناسب'); return false; }
         if (!/^https?:\/\//i.test(u)) u = 'https://' + u.replace(/^\/+/, '');
-        if (!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(u)) { toast('اللينك مش مظبوط، جرّبي تنسخيه كامل'); return false; }
+        if (!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(u)) { toast('الرابط غير صحيح، جرّبي نسخه كاملًا'); return false; }
       }
-      return { title: d.title.slice(0, 90), url: u.slice(0, 500), kind: d.kind === 'video' ? 'video' : 'podcast' };
+      var total = Math.max(0, toNum(d.total));
+      return { title: d.title.slice(0, 90), url: u.slice(0, 500), kind: d.kind === 'video' ? 'video' : 'podcast', total: total, done: clamp(toNum(d.done), 0, total || 9999) };
     },
     coll: function () { return state.listens; }
+  },
+  listenLog: {
+    title: 'ماذا سمعتِ؟', editTitle: 'تعديل اليوم',
+    fields: [{ n: 'date', l: 'التاريخ', t: 'date' },
+      { n: 'text', l: 'الحلقة أو الملاحظة', t: 'textarea', ph: 'الحلقة ٥: عن بناء العادات', required: true }],
+    def: { date: dk() },
+    save: function (d) { if (!d.text) return false; return { date: d.date || dk(), text: d.text.slice(0, 400) }; },
+    coll: function (ctx) { if (!ctx.listen) return []; if (!Array.isArray(ctx.listen.log)) ctx.listen.log = []; return ctx.listen.log; }
   },
   sleep: {
     title: 'نومة جديدة', editTitle: 'تعديل النومة',
@@ -718,14 +729,14 @@ function tiles() {
 }
 function heroCard(s, st, hD, hT, tD, tT) {
   var C = 2 * Math.PI * 42, off = C * (1 - clamp(s, 0, 100) / 100);
-  var hint = s >= 80 ? 'يومك ماشي حلو، كمّلي كده.' : s >= 50 ? 'نص الطريق، لسه في وقت.' : s > 0 ? 'بداية كويسة، خطوة كمان.' : 'لسه فاضي — أول خطوة بتفرق.';
+  var hint = s >= 80 ? 'يومك يسير جيدًا، واصلي.' : s >= 50 ? 'منتصف الطريق، وما زال الوقت متاحًا.' : s > 0 ? 'بداية جيدة، وخطوة أخرى.' : 'فارغ بعد، وأول خطوة تُحدث فرقًا.';
   return '<section class="hero">' +
     '<div class="ringwrap"><svg viewBox="0 0 96 96">' +
     '<circle cx="48" cy="48" r="42" fill="none" style="stroke:var(--ring-track)" stroke-width="8"/>' +
     '<circle cx="48" cy="48" r="42" fill="none" style="stroke:var(--hero-accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '"/>' +
     '</svg><div class="ringmid"><span class="scorenum">' + s + '</span><span class="scoreof">من 100</span></div></div>' +
-    '<div class="heroinfo"><p class="lbl">سكور النهارده</p><p class="hint">' + hint + '</p>' +
-    '<div class="herochips"><span class="hchip">روتين ' + hD + '/' + hT + '</span><span class="hchip">تاسكات ' + tD + '/' + tT + '</span></div>' +
+    '<div class="heroinfo"><p class="lbl">تقييم اليوم</p><p class="hint">' + hint + '</p>' +
+    '<div class="herochips"><span class="hchip">روتين ' + hD + '/' + hT + '</span><span class="hchip">مهام ' + tD + '/' + tT + '</span></div>' +
     '<span class="streak">' + ICON.flame + ' سلسلة <b>' + st + '</b> ' + (st === 1 ? 'يوم' : 'أيام') + '</span></div></section>';
 }
 function waterCard(k) {
@@ -758,14 +769,14 @@ function noteCard(k) {
     '<textarea class="input" data-note="' + k + '" rows="3" placeholder="أي حاجة في دماغك دلوقتي…">' + esc((d && d.note) || '') + '</textarea></section>';
 }
 function backupCard() {
-  var last = state.lastBackup ? 'آخر نسخة: ' + shortDate(state.lastBackup.slice(0, 10)) : 'لسه ماخدتيش نسخة';
+  var last = state.lastBackup ? 'آخر نسخة: ' + shortDate(state.lastBackup.slice(0, 10)) : 'لم تأخذي نسخة بعد';
   return '<section class="card"><div class="card-h"><h2>النسخة الاحتياطية</h2><span class="side">' + esc(last) + '</span></div>' +
-    '<p class="small muted">كل حاجتك محفوظة على تليفونك بس، محدش بيشوفها. خدي نسخة كل فترة، عشان لو مسحتي بيانات المتصفح أو غيّرتي التليفون.</p>' +
+    '<p class="small muted">كل بياناتك محفوظة على هاتفك وحده، ولا يراها أحد. خذي نسخة كل فترة، في حال حذف بيانات المتصفح أو تغيير الهاتف.</p>' +
     '<div class="btnrow" style="margin-top:11px">' +
     '<button class="btn btn-primary" data-act="export">' + ICON.download + ' نزّلي نسخة</button>' +
     '<button class="btn" data-act="import">' + ICON.upload + ' رجّعي نسخة</button></div>' +
     '<input type="file" id="import-file" accept="application/json,.json" hidden>' +
-    '<button class="btn btn-danger btn-block" style="margin-top:8px" data-act="clear-all">مسح كل الداتا</button></section>';
+    '<button class="btn btn-danger btn-block" style="margin-top:8px" data-act="clear-all">مسح كل البيانات</button></section>';
 }
 function viewHome() {
   var k = dk(), d = getDay(k, false), s = scoreOf(d), st = streak();
@@ -775,23 +786,23 @@ function viewHome() {
   var shown = tasks.slice(0, 4);
   var tasksBody = tasks.length
     ? '<ul class="list">' + shown.map(function (t) { return taskRow(t, k, false); }).join('') + '</ul>'
-    : emptyBox('لسه مفيش تاسكات النهارده', 'اكتبي أول حاجة عايزة تخلصيها، ولو صغيرة خالص — بتفرق.');
+    : emptyBox('لا توجد مهام اليوم', 'اكتبي أول مهمة تريدين إنجازها، ولو كانت صغيرة.');
   var habitBody = state.habits.length
     ? '<div class="chips">' + state.habits.map(function (h) {
         var on = habitTicked(k, h.id);
         return '<button class="chip' + (on ? ' on' : '') + '" data-act="toggle-habit" data-id="' + h.id + '">' + (on ? '✓ ' : '') + esc(h.label) + '</button>';
       }).join('') + '</div>'
-    : '<p class="small muted">لسه مفيش عادات متسجلة. لما تضيفيها من «القراءة والعادات» هتظهر هنا بضغطة.</p>';
+    : '<p class="small muted">لا توجد عادات مسجّلة بعد. عند إضافتها من «القراءة والعادات» ستظهر هنا بضغطة.</p>';
   return head('مساحتي', 'يومك كله في مكان واحد') +
     heroCard(s, st, hD, state.habits.length, tD, tasks.length) +
     '<div class="card-h" style="margin:14px 2px 8px"><h2>أقسامي</h2><span class="side">7 أقسام</span></div>' +
     tiles() +
-    '<section class="card"><div class="card-h"><h2>تاسكات النهارده</h2><span class="side">' + tD + ' من ' + tasks.length + '</span></div>' +
+    '<section class="card"><div class="card-h"><h2>مهام اليوم</h2><span class="side">' + tD + ' من ' + tasks.length + '</span></div>' +
     tasksBody +
-    (tasks.length > 4 ? '<button class="btn btn-sm btn-ghost" style="margin-top:8px" data-act="tab" data-tab="tasks">شوفي كل المهام</button>' : '') +
-    '<form class="add" data-form="quick-task" autocomplete="off"><input class="input" name="text" placeholder="ضيفي تاسك سريع…" maxlength="140" enterkeyhint="done" aria-label="تاسك جديد"><button class="btn btn-primary" type="submit">ضيفي</button></form>' +
+    (tasks.length > 4 ? '<button class="btn btn-sm btn-ghost" style="margin-top:8px" data-act="tab" data-tab="tasks">عرض كل المهام</button>' : '') +
+    '<form class="add" data-form="quick-task" autocomplete="off"><input class="input" name="text" placeholder="أضيفي مهمة سريعة…" maxlength="140" enterkeyhint="done" aria-label="مهمة جديدة"><button class="btn btn-primary" type="submit">أضيفي</button></form>' +
     '</section>' +
-    '<section class="card"><div class="card-h"><h2>عاداتي النهارده</h2><span class="side">' + hD + '/' + state.habits.length + '</span></div>' + habitBody + '</section>' +
+    '<section class="card"><div class="card-h"><h2>عاداتي اليوم</h2><span class="side">' + hD + '/' + state.habits.length + '</span></div>' + habitBody + '</section>' +
     waterCard(k) + noteCard(k) + backupCard();
 }
 
@@ -803,19 +814,19 @@ function viewTasks() {
   var tD = tasks.filter(function (t) { return t.done; }).length;
   var body = tasks.length
     ? '<ul class="list">' + tasks.map(function (t) { return taskRow(t, k, true); }).join('') + '</ul>'
-    : emptyBox('قايمة النهارده فاضية', 'أول تاسك بتكتبيه هو أول خطوة في سكور النهارده. ابدأي بواحد صغير.');
-  return head('المهام', 'تاسكات النهارده · ' + tD + ' خلصوا') +
+    : emptyBox('قائمة اليوم فارغة', 'أول مهمة تكتبينها هي أول خطوة في تقييم اليوم. ابدئي بواحدة صغيرة.');
+  return head('المهام', 'مهام اليوم · ' + tD + ' خلصوا') +
     '<section class="card"><div class="card-h"><h2>النهارده</h2><span class="side">' + tD + ' من ' + tasks.length + '</span></div>' +
     body +
-    '<form class="add" data-form="quick-task" autocomplete="off"><input class="input" name="text" placeholder="تاسك جديد…" maxlength="140" enterkeyhint="done" aria-label="تاسك جديد"><button class="btn btn-primary" type="submit">ضيفي</button></form>' +
-    '<p class="hintline">السكور بيتحسب من الروتين + التاسكات اللي بتخلصيها كل يوم. تقدرى ترجعي لأي يوم من «السجل» وتعدّليه.</p>' +
+    '<form class="add" data-form="quick-task" autocomplete="off"><input class="input" name="text" placeholder="مهمة جديدة…" maxlength="140" enterkeyhint="done" aria-label="مهمة جديدة"><button class="btn btn-primary" type="submit">أضيفي</button></form>' +
+    '<p class="hintline">التقييم يُحسب من الروتين والمهام التي تنجزينها كل يوم. يمكنك الرجوع إلى أي يوم من «السجل» وتعديله.</p>' +
     '</section>' +
     '<section class="card"><div class="card-h"><h2>عاداتي</h2><span class="side">' + state.habits.filter(function (h) { return habitTicked(k, h.id); }).length + '/' + state.habits.length + '</span></div>' +
     (state.habits.length ? '<ul class="list">' + state.habits.map(function (h) {
-      return '<li class="item">' + checkBtn('toggle-habit', h.id, habitTicked(k, h.id), 'اتعملت') +
+      return '<li class="item">' + checkBtn('toggle-habit', h.id, habitTicked(k, h.id), 'تمت') +
         '<div class="item-body"><p class="item-t">' + esc(h.label) + '</p><p class="item-sub">سلسلة ' + habitStreak(h.id) + ' يوم</p></div>' +
         acts('edit-habit', 'del-habit', h.id) + '</li>';
-    }).join('') + '</ul>' : '<p class="small muted">ضيفي عادة واحدة بس في الأول، وأسهل حاجة تعمليها كل يوم.</p>') +
+    }).join('') + '</ul>' : '<p class="small muted">أضيفي عادة واحدة فقط في البداية، وأسهل ما يمكنك فعله كل يوم.</p>') +
     '<button class="btn btn-sm" style="margin-top:10px" data-act="add-habit">+ عادة جديدة</button></section>' +
     noteCard(k);
 }
@@ -850,7 +861,7 @@ function viewGoals() {
         return '<div class="card-h" style="margin:12px 2px 8px"><h2>' + esc(gr) + '</h2><span class="side">' + groups[gr].length + '</span></div>' +
           groups[gr].map(goalCard).join('');
       }).join('')
-    : emptyBox('لسه مفيش أهداف', 'هدف واحد واضح أحسن من عشرة. اكتبي حاجة نفسك فيها، وإحنا نحسب التقدّم.');
+    : emptyBox('لا توجد أهداف بعد', 'هدف واحد واضح أفضل من عشرة. اكتبي ما تتمنينه، ونحن نحسب التقدّم.');
   return head('الأهداف', doneCount + ' من ' + state.goals.length + ' خلصوا') +
     '<button class="btn btn-primary btn-block" style="margin-bottom:12px" data-act="add-goal">+ هدف جديد</button>' + body;
 }
@@ -872,18 +883,18 @@ function viewSavings() {
           '<div class="item-acts"><button class="iconbtn" data-act="edit-deposit" data-id="' + d.id + '" aria-label="تعديل">' + ICON.pencil + '</button>' +
           '<button class="iconbtn danger" data-act="del-deposit" data-id="' + d.id + '" aria-label="مسح">' + ICON.trash + '</button></div></li>';
       }).join('') + '</ul>'
-    : emptyBox('التحدي لسه في أوله', 'حددي المبلغ والمدة، وأول إيداع بيفتح السلسلة.');
+    : emptyBox('التحدي في بدايته', 'حددي المبلغ والمدة، وأول إيداع يبدأ السلسلة.');
   return head('تحدي الادخار', 'بهدف ومدة وإيداعات', true) + moneySeg() +
     '<section class="card"><div class="card-h"><h2>هدف التحدي</h2>' +
     '<button class="btn btn-sm btn-ghost" data-act="edit-savings">تعديل</button></div>' +
     (sv.target > 0
       ? '<div class="stats"><div class="stat"><div class="k">الهدف</div><div class="v">' + money(sv.target) + '</div></div>' +
-        '<div class="stat"><div class="k">اتجمع</div><div class="v">' + money(total) + '</div></div>' +
+        '<div class="stat"><div class="k">المجموع</div><div class="v">' + money(total) + '</div></div>' +
         '<div class="stat gold"><div class="k">الباقي</div><div class="v">' + money(left) + '</div></div></div>' +
         '<div class="bar ok"><i style="width:' + p + '%"></i></div>' +
         '<div style="display:flex;justify-content:space-between;margin-top:7px" class="tiny"><span>' + pctS(p) + ' من الهدف</span>' +
         '<span>' + (sv.months ? 'حوالي ' + money(perMonth) + ' في الشهر على ' + sv.months + ' شهر' : 'من غير مدة محددة') + '</span></div>'
-      : emptyBox('حددي هدفك', 'مثلاً ١٢٠٠٠ جنيه في ١٢ شهر. اضغطي «تعديل» واكتبي الأرقام.')) +
+      : emptyBox('حددي هدفك', 'مثال: ١٢٠٠٠ جنيه في ١٢ شهرًا. اضغطي «تعديل» واكتبي الأرقام.')) +
     '<div style="display:flex;gap:8px;margin-top:10px"><span class="chip gold">' + ICON.flame.replace('<svg', '<svg style="width:12px;height:12px;vertical-align:-2px"') + ' سلسلة ' + st + ' أسبوع</span>' +
     '<span class="chip">' + deps.length + ' إيداع</span></div></section>' +
     '<section class="card"><div class="card-h"><h2>الإيداعات</h2><span class="side">' + money(total) + '</span></div>' + list +
@@ -904,9 +915,9 @@ function moneyRows(mk) {
 }
 function monthBar() {
   var mk = state.ui.moneyMonth || monthKey();
-  return '<div class="monthbar"><button class="iconbtn" data-act="money-month" data-dir="-1" aria-label="الشهر اللي فات">' + ICON.back + '</button>' +
+  return '<div class="monthbar"><button class="iconbtn" data-act="money-month" data-dir="-1" aria-label="الشهر السابق">' + ICON.back + '</button>' +
     '<span class="m">' + mkLabel(mk) + '</span>' +
-    '<button class="iconbtn" data-act="money-month" data-dir="1" aria-label="الشهر اللي جاي" style="transform:scaleX(-1)">' + ICON.back + '</button></div>';
+    '<button class="iconbtn" data-act="money-month" data-dir="1" aria-label="الشهر التالي" style="transform:scaleX(-1)">' + ICON.back + '</button></div>';
 }
 function viewBudget() {
   var mk = state.ui.moneyMonth || monthKey(), t = monthTotals(mk), cats = byCat(mk), rows = moneyRows(mk);
@@ -914,7 +925,7 @@ function viewBudget() {
   var catHTML = cats.length ? '<div class="list">' + cats.map(function (c) {
     return '<div style="padding:7px 0;border-top:1px solid #F3ECDB"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span>' + esc(c.cat) + '</span><span class="nums" style="font-weight:700">' + money(c.sum) + '</span></div>' +
       '<div class="bar navy" style="margin-top:5px;height:6px"><i style="width:' + Math.round((c.sum / maxCat) * 100) + '%"></i></div></div>';
-  }).join('') + '</div>' : '<p class="small muted">لسه مفيش مصاريف متسجلة الشهر ده.</p>';
+  }).join('') + '</div>' : '<p class="small muted">لا توجد مصاريف مسجّلة هذا الشهر.</p>';
   var list = rows.length ? '<ul class="list">' + rows.map(function (r) {
     var o = r.o, isIn = r.kind === 'in';
     var sub = shortDate(o.date) + (isIn ? (o.source ? ' · ' + esc(o.source) : '') : (o.category ? ' · ' + esc(o.category) : '')) + (o.note ? ' · ' + esc(o.note) : '');
@@ -922,15 +933,15 @@ function viewBudget() {
       '<p class="item-sub">' + sub + '</p></div>' +
       '<div class="item-acts"><button class="iconbtn" data-act="edit-' + (isIn ? 'income' : 'expense') + '" data-id="' + o.id + '" aria-label="تعديل">' + ICON.pencil + '</button>' +
       '<button class="iconbtn danger" data-act="del-' + (isIn ? 'income' : 'expense') + '" data-id="' + o.id + '" aria-label="مسح">' + ICON.trash + '</button></div></li>';
-  }).join('') + '</ul>' : emptyBox('الشهر ده لسه فاضي', 'سجّلي أول دخل أو مصروف، والباقي بيتحسب لوحده.');
+  }).join('') + '</ul>' : emptyBox('هذا الشهر فارغ', 'سجّلي أول دخل أو مصروف، والباقي يُحسب تلقائيًا.');
   return head('الميزانية', 'الشهر: دخل ومصاريف وباقي') + moneySeg() + monthBar() +
     '<section class="card"><div class="stats">' +
     '<div class="stat"><div class="k">الدخل</div><div class="v">' + nf(Math.round(t.inc)) + '</div></div>' +
     '<div class="stat"><div class="k">المصاريف</div><div class="v">' + nf(Math.round(t.exp)) + '</div></div>' +
     '<div class="stat ' + (t.left < 0 ? 'warn' : 'gold') + '"><div class="k">الباقي</div><div class="v">' + nf(Math.round(t.left)) + '</div></div></div>' +
-    '<p class="hintline">' + (t.left < 0 ? 'مصاريفك زادت عن الدخل الشهر ده. مش مشكلة، بس شوفي أكبر بند تحت.' : t.inc > 0 ? 'الباقي = الدخل − المصاريف. كل الأرقام بالجنيه المصري.' : 'لسه محتاجة تسجّلي الدخل عشان الباقي يتحسب.') + '</p>' +
+    '<p class="hintline">' + (t.left < 0 ? 'مصاريفك تجاوزت الدخل هذا الشهر. لا مشكلة، لكن انظري إلى أكبر بند أدناه.' : t.inc > 0 ? 'الباقي = الدخل − المصاريف. كل الأرقام بالجنيه المصري.' : 'سجّلي الدخل ليُحسب المتبقي.') + '</p>' +
     '<div class="btnrow" style="margin-top:11px"><button class="btn btn-primary" data-act="add-income">+ دخل</button><button class="btn" data-act="add-expense">+ مصروف</button></div></section>' +
-    '<section class="card"><div class="card-h"><h2>المصاريف على إيه</h2><span class="side">' + cats.length + ' بند</span></div>' + catHTML + '</section>' +
+    '<section class="card"><div class="card-h"><h2>أين ذهبت المصاريف</h2><span class="side">' + cats.length + ' بند</span></div>' + catHTML + '</section>' +
     '<section class="card"><div class="card-h"><h2>حركات الشهر</h2><span class="side">' + rows.length + '</span></div>' + list + '</section>';
 }
 
@@ -947,15 +958,15 @@ function viewCharity() {
       '<p class="item-sub">' + shortDate(g.date) + (g.to ? ' · ' + esc(g.to) : '') + (g.note ? ' · ' + esc(g.note) : '') + '</p></div>' +
       '<div class="item-acts"><button class="iconbtn" data-act="edit-gift" data-id="' + g.id + '" aria-label="تعديل">' + ICON.pencil + '</button>' +
       '<button class="iconbtn danger" data-act="del-gift" data-id="' + g.id + '" aria-label="مسح">' + ICON.trash + '</button></div></li>';
-  }).join('') + '</ul>' : emptyBox('لسه مفيش صدقة الشهر ده', 'لما تطلّعي حاجة، سجّليها هنا عشان تعرفي فاضل كام.');
-  return head('الصدقة', 'من الدخل، محسوبة لوحدها') + moneySeg() + monthBar() +
+  }).join('') + '</ul>' : emptyBox('لا توجد صدقة هذا الشهر', 'عند إخراج أي صدقة، سجّليها هنا لتعرفي المتبقي.');
+  return head('الصدقة', 'من الدخل، تُحسب تلقائيًا') + moneySeg() + monthBar() +
     '<section class="card"><div class="stats">' +
     '<div class="stat"><div class="k">' + pctS(10) + ' من الدخل</div><div class="v">' + nf(Math.round(c.sug)) + '</div></div>' +
-    '<div class="stat"><div class="k">اتطلّع</div><div class="v">' + nf(Math.round(c.given)) + '</div></div>' +
+    '<div class="stat"><div class="k">المُخرَج</div><div class="v">' + nf(Math.round(c.given)) + '</div></div>' +
     '<div class="stat ' + (c.left > 0 ? 'gold' : '') + '"><div class="k">الباقي</div><div class="v">' + nf(Math.max(0, Math.round(c.left))) + '</div></div></div>' +
     '<div class="bar ok"><i style="width:' + p + '%"></i></div>' +
-    '<p class="hintline">' + (c.inc > 0 ? 'دخل ' + mkLabel(mk) + ' ' + money(c.inc) + '، و' + pctS(10) + ' منه ' + money(c.sug) + '. ' + (c.left > 0 ? 'فاضل ' + money(c.left) + '.' : c.given > c.sug ? 'طلعتي أكتر من ' + pctS(10) + ' بـ ' + money(c.given - c.sug) + '. ربنا يتقبل.' : 'طلعتي المطلوب كله، ربنا يتقبل.') : 'لسه مفيش دخل متسجل الشهر ده، فمفيش نسبة تتحسب.') + '</p></section>' +
-    '<section class="card"><div class="card-h"><h2>اللي طلّعتيه</h2><span class="side">' + gifts.length + '</span></div>' + list +
+    '<p class="hintline">' + (c.inc > 0 ? 'دخل ' + mkLabel(mk) + ' ' + money(c.inc) + '، و' + pctS(10) + ' منه ' + money(c.sug) + '. ' + (c.left > 0 ? 'فاضل ' + money(c.left) + '.' : c.given > c.sug ? 'أخرجتِ أكثر من ' + pctS(10) + ' بـ ' + money(c.given - c.sug) + '. ربنا يتقبل.' : 'أخرجتِ المطلوب كله، تقبّل الله.') : 'لا يوجد دخل مسجّل هذا الشهر، فلا تُحسب نسبة.') + '</p></section>' +
+    '<section class="card"><div class="card-h"><h2>ما أخرجتِه</h2><span class="side">' + gifts.length + '</span></div>' + list +
     '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-gift">+ سجّلي صدقة</button></section>';
 }
 
@@ -988,23 +999,23 @@ function viewHealth() {
       '<div class="item-acts"><button class="iconbtn" data-act="edit-sleep" data-id="' + s.id + '" aria-label="تعديل">' + ICON.pencil + '</button>' +
       '<button class="iconbtn danger" data-act="del-sleep" data-id="' + s.id + '" aria-label="مسح">' + ICON.trash + '</button></div></li>';
   }).join('');
-  return head('العادات', 'الوزن والنوم والمية') + wellSeg() +
-    '<section class="card"><div class="card-h"><h2>الوزن</h2><span class="side">' + (w.length ? w.length + ' قياس' : 'لسه فاضي') + '</span></div>' +
+  return head('العادات', 'الوزن والنوم والماء') + wellSeg() +
+    '<section class="card"><div class="card-h"><h2>الوزن</h2><span class="side">' + (w.length ? w.length + ' قياس' : 'فارغ بعد') + '</span></div>' +
     (w.length
       ? '<div class="stats"><div class="stat"><div class="k">آخر وزن</div><div class="v">' + nf(latest.kg, 1) + ' كجم</div></div>' +
         '<div class="stat"><div class="k">البداية</div><div class="v">' + nf(first.kg, 1) + ' كجم</div></div>' +
-        '<div class="stat ' + (delta < 0 ? 'gold' : '') + '"><div class="k">' + (delta < 0 ? 'نزلتي' : delta > 0 ? 'زيدتي' : 'ثابت') + '</div><div class="v">' + nf(Math.abs(delta), 1) + ' كجم</div></div></div>' +
+        '<div class="stat ' + (delta < 0 ? 'gold' : '') + '"><div class="k">' + (delta < 0 ? 'نقصتِ' : delta > 0 ? 'زدتِ' : 'ثابت') + '</div><div class="v">' + nf(Math.abs(delta), 1) + ' كجم</div></div></div>' +
         sparkline(w.slice(-14).map(function (x) { return x.kg; })) +
-        '<p class="hintline">' + (delta < 0 ? 'نازلة ' + nf(Math.abs(delta), 1) + ' كجم من أول قياس. كمّلي بالراحة.' : delta > 0 ? 'زايدة ' + nf(delta, 1) + ' كجم من أول قياس. الأرقام بس للمتابعة.' : 'الوزن ثابت من أول قياس.') + '</p>' +
+        '<p class="hintline">' + (delta < 0 ? 'ناقصة ' + nf(Math.abs(delta), 1) + ' كجم من أول قياس. واصلي بهدوء.' : delta > 0 ? 'زائدة ' + nf(delta, 1) + ' كجم من أول قياس. الأرقام للمتابعة فقط.' : 'الوزن ثابت من أول قياس.') + '</p>' +
         '<ul class="list" style="margin-top:6px">' + wList + '</ul>'
-      : emptyBox('نبدأ من رقم واحد', 'سجّلي وزنك النهارده كبداية، وبعدها أي قياس جديد بيوريكي الفرق.')) +
+      : emptyBox('نبدأ من رقم واحد', 'سجّلي وزنك اليوم كبداية، وبعدها يُظهر أي قياس جديد الفرق.')) +
     '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-weight">+ قياس وزن</button></section>' +
-    '<section class="card"><div class="card-h"><h2>النوم</h2><span class="side">' + (ls ? 'متوسط ' + nf(avg, 1) + ' ساعة' : 'لسه فاضي') + '</span></div>' +
+    '<section class="card"><div class="card-h"><h2>النوم</h2><span class="side">' + (ls ? 'متوسط ' + nf(avg, 1) + ' ساعة' : 'فارغ بعد') + '</span></div>' +
     (ls ? '<div class="stats"><div class="stat gold"><div class="k">آخر نومة</div><div class="v">' + nf(sleepHours(ls), 1) + ' ساعة</div></div>' +
       '<div class="stat"><div class="k">نمتي</div><div class="v">' + esc(ls.bed) + '</div></div>' +
       '<div class="stat"><div class="k">صحيتي</div><div class="v">' + esc(ls.wake) + '</div></div></div>' +
       '<ul class="list" style="margin-top:6px">' + sList + '</ul>'
-      : emptyBox('نومك بيتحسب لوحده', 'اكتبي نمتي الساعة كام وصحيتي كام، والساعات بتتحسب أوتوماتيك — حتى لو نمتي بعد نص الليل.')) +
+      : emptyBox('نومك يُحسب تلقائيًا', 'اكتبي ساعة النوم وساعة الاستيقاظ، وتُحسب الساعات تلقائيًا حتى لو نمتِ بعد منتصف الليل.')) +
     '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-sleep">+ نومة</button></section>' +
     waterCard(dk());
 }
@@ -1026,12 +1037,12 @@ function viewWork() {
       (w.note ? '<p class="item-n">' + esc(w.note) + '</p>' : '') + '</div>' +
       '<div class="item-acts"><button class="iconbtn" data-act="edit-work" data-id="' + w.id + '" aria-label="تعديل">' + ICON.pencil + '</button>' +
       '<button class="iconbtn danger" data-act="del-work" data-id="' + w.id + '" aria-label="مسح">' + ICON.trash + '</button></div></li>';
-  }).join('') + '</ul>' : emptyBox('شغلك في مكان لوحده', 'المهام والمتابعات هنا منفصلة عن تاسكات البيت، عشان دماغك تفضل مرتاحة.');
+  }).join('') + '</ul>' : emptyBox('عملك في مكان منفصل', 'مهام العمل ومتابعاته هنا منفصلة عن مهام البيت، ليبقى ذهنك مرتاحًا.');
   return head('الشغل', open.length + ' مفتوح · ' + done.length + ' خلص', true) +
-    (follow.length ? '<section class="card" style="border-color:#E8D7A9;background:#FFFBF0"><div class="card-h"><h2>متابعات مستنية</h2><span class="side">' + follow.length + '</span></div>' +
-      '<ul class="list">' + follow.map(function (w) { return '<li class="item">' + checkBtn('toggle-work', w.id, false, 'خلص') + '<div class="item-body"><p class="item-t">' + esc(w.text) + '</p><p class="item-sub">كانت مستنية ' + shortDate(w.follow) + '</p></div></li>'; }).join('') + '</ul></section>' : '') +
-    '<section class="card"><div class="card-h"><h2>مهام الشغل</h2><span class="side">' + state.work.length + '</span></div>' + list +
-    '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-work">+ شغل جديد</button></section>';
+    (follow.length ? '<section class="card" style="border-color:#E8D7A9;background:#FFFBF0"><div class="card-h"><h2>متابعات منتظرة</h2><span class="side">' + follow.length + '</span></div>' +
+      '<ul class="list">' + follow.map(function (w) { return '<li class="item">' + checkBtn('toggle-work', w.id, false, 'خلص') + '<div class="item-body"><p class="item-t">' + esc(w.text) + '</p><p class="item-sub">كانت منتظرة ' + shortDate(w.follow) + '</p></div></li>'; }).join('') + '</ul></section>' : '') +
+    '<section class="card"><div class="card-h"><h2>مهام العمل</h2><span class="side">' + state.work.length + '</span></div>' + list +
+    '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-work">+ عمل جديد</button></section>';
 }
 
 /* =========================================================
@@ -1049,13 +1060,13 @@ function viewCourses() {
         return '<p class="item-n">· ' + shortDate(l.date) + ' · ' + esc(l.text) + '</p>';
       }).join('') + '</div>' : '') +
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:11px">' +
-      '<button class="btn btn-sm" data-act="course-plus" data-id="' + c.id + '">+ حصة خلصت</button>' +
+      '<button class="btn btn-sm" data-act="course-plus" data-id="' + c.id + '">+ حصة منتهية</button>' +
       '<div style="display:flex;gap:6px">' +
       '<button class="iconbtn" data-act="course-log" data-id="' + c.id + '" aria-label="السجل">' + ICON.log + '</button>' +
       '<button class="iconbtn" data-act="edit-course" data-id="' + c.id + '" aria-label="تعديل">' + ICON.pencil + '</button>' +
       '<button class="iconbtn danger" data-act="del-course" data-id="' + c.id + '" aria-label="مسح">' + ICON.trash + '</button>' +
       '</div></div></article>';
-  }).join('') : emptyBox('لسه مفيش كورسات', 'أي كورس بتبدأيه، سجّليه هنا — الحصص والتقدّم واللي اتعلمتيه.');
+  }).join('') : emptyBox('لا توجد كورسات بعد', 'أي كورس تبدأينه، سجّليه هنا مع الحصص والتقدّم وما تعلمتيه.');
   return head('العلم والتطوير', 'كورسات ودورات وطلب علم', true) + learnSeg() +
     body + '<button class="btn btn-primary btn-block" data-act="add-course">+ كورس جديد</button>';
 }
@@ -1073,7 +1084,7 @@ function viewWorkshops() {
       '<div style="display:flex;justify-content:flex-end;gap:6px;margin-top:10px">' +
       '<button class="iconbtn" data-act="edit-workshop" data-id="' + w.id + '" aria-label="تعديل">' + ICON.pencil + '</button>' +
       '<button class="iconbtn danger" data-act="del-workshop" data-id="' + w.id + '" aria-label="مسح">' + ICON.trash + '</button></div></article>';
-  }).join('') : emptyBox('لسه مفيش دورات', 'دورة سجّلتيها أو ناوية تسجّليها، حطيها هنا بتاريخها وحالتها.');
+  }).join('') : emptyBox('لا توجد دورات بعد', 'أي دورة سجّلتيها أو تنوين تسجيلها، أضيفيها هنا بتاريخها وحالتها.');
   return head('العلم والتطوير', 'الدورات والورش', true) + learnSeg() +
     body + '<button class="btn btn-primary btn-block" data-act="add-workshop">+ دورة جديدة</button>';
 }
@@ -1094,15 +1105,15 @@ function viewReading() {
       '<button class="iconbtn danger" data-act="del-book" data-id="' + b.id + '" aria-label="مسح">' + ICON.trash + '</button></div></div></article>';
   }).join('');
   var habits = state.habits.length ? '<ul class="list">' + state.habits.map(function (h) {
-    return '<li class="item">' + checkBtn('toggle-habit', h.id, habitTicked(k, h.id), 'اتعملت') +
+    return '<li class="item">' + checkBtn('toggle-habit', h.id, habitTicked(k, h.id), 'تمت') +
       '<div class="item-body"><p class="item-t">' + esc(h.label) + '</p>' +
       '<p class="item-sub">سلسلة ' + habitStreak(h.id) + ' يوم</p></div>' + acts('edit-habit', 'del-habit', h.id) + '</li>';
-  }).join('') + '</ul>' : emptyBox('عاداتك لسه فاضية', 'عادة واحدة صغيرة كل يوم أقوى من عشرة خطط. ابدأي بواحدة.');
+  }).join('') + '</ul>' : emptyBox('عاداتك فارغة بعد', 'عادة صغيرة كل يوم أقوى من عشر خطط. ابدئي بواحدة.');
   return head('العادات', 'القراءة والعادات اليومية', true) + wellSeg() +
-    '<section class="card"><div class="card-h"><h2>عاداتي النهارده</h2><span class="side">' + state.habits.filter(function (h) { return habitTicked(k, h.id); }).length + '/' + state.habits.length + '</span></div>' +
+    '<section class="card"><div class="card-h"><h2>عاداتي اليوم</h2><span class="side">' + state.habits.filter(function (h) { return habitTicked(k, h.id); }).length + '/' + state.habits.length + '</span></div>' +
     habits + '<button class="btn btn-sm" style="margin-top:10px" data-act="add-habit">+ عادة جديدة</button></section>' +
     '<div class="card-h" style="margin:12px 2px 8px"><h2>كتبي</h2><span class="side">' + state.books.length + '</span></div>' +
-    (books || emptyBox('لسه مفيش كتاب', 'كتاب واحد بتحبيه يكفي للبداية. سجّلي عدد الصفحات وإحنا نحسب التقدّم.')) +
+    (books || emptyBox('لا يوجد كتاب بعد', 'كتاب واحد تحبينه يكفي للبداية. سجّلي عدد الصفحات ونحن نحسب التقدّم.')) +
     '<button class="btn btn-primary btn-block" data-act="add-book">+ كتاب جديد</button>';
 }
 
@@ -1117,11 +1128,11 @@ function viewLearning() {
       '<div class="bar navy"><i style="width:' + p + '%"></i></div>' +
       (s.resources ? '<p class="item-n" style="margin-top:7px">' + esc(s.resources) + '</p>' : '') +
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px">' +
-      '<button class="btn btn-sm" data-act="subject-plus" data-id="' + s.id + '">+ درس خلص</button>' +
+      '<button class="btn btn-sm" data-act="subject-plus" data-id="' + s.id + '">+ درس منتهٍ</button>' +
       '<div style="display:flex;gap:6px">' +
       '<button class="iconbtn" data-act="edit-subject" data-id="' + s.id + '" aria-label="تعديل">' + ICON.pencil + '</button>' +
       '<button class="iconbtn danger" data-act="del-subject" data-id="' + s.id + '" aria-label="مسح">' + ICON.trash + '</button></div></div></article>';
-  }).join('') : emptyBox('خطة العلم لسه فاضية', 'اختاري مادة واحدة، حددي هدف صغير للأسبوع، وزوّدي درس كل ما تخلصي.');
+  }).join('') : emptyBox('خطة العلم فارغة بعد', 'اختاري مادة واحدة، وحددي هدفًا صغيرًا للأسبوع، وأضيفي درسًا كلما انتهيتِ.');
   return head('العلم والتطوير', 'طلب العلم والمواد', true) + learnSeg() + body +
     '<button class="btn btn-primary btn-block" data-act="add-subject">+ مادة جديدة</button>';
 }
@@ -1139,15 +1150,15 @@ function viewCooking() {
       (d.note ? '<p class="item-n">' + esc(d.note) + '</p>' : '') + '</div>' +
       '<div class="item-acts"><button class="iconbtn" data-act="edit-dish" data-id="' + d.id + '" aria-label="تعديل">' + ICON.pencil + '</button>' +
       '<button class="iconbtn danger" data-act="del-dish" data-id="' + d.id + '" aria-label="مسح">' + ICON.trash + '</button></div></li>';
-  }).join('') + '</ul>' : emptyBox('المطبخ مستنيكي', 'أول أكلة تتعلميها سجّليها — حتى لو بيض. بعدها الأرقام تحكي.');
+  }).join('') + '</ul>' : emptyBox('المطبخ ينتظرك', 'سجّلي أول أكلة تتعلمينها، ولو كانت بسيطة. بعدها تتحدث الأرقام.');
   return head('العادات', 'تعلم الطبخ', true) + wellSeg() +
     '<section class="card"><div class="card-h"><h2>هدف الأسبوع</h2><button class="btn btn-sm btn-ghost" data-act="edit-cook-target">تعديل</button></div>' +
     (t ? '<div class="stats"><div class="stat"><div class="k">الهدف</div><div class="v">' + t + ' أكلة</div></div>' +
       '<div class="stat gold"><div class="k">الأسبوع ده</div><div class="v">' + n + '</div></div>' +
       '<div class="stat"><div class="k">الباقي</div><div class="v">' + Math.max(0, t - n) + '</div></div></div>' +
       '<div class="bar"><i style="width:' + p + '%"></i></div>'
-      : emptyBox('حددي هدف بسيط', 'مثلاً أكلة جديدة كل أسبوع. اضغطي «تعديل» واكتبي الرقم.')) + '</section>' +
-    '<section class="card"><div class="card-h"><h2>الأكلات اللي اتعلمتيها</h2><span class="side">' + dishes.length + '</span></div>' + body +
+      : emptyBox('حددي هدفًا بسيطًا', 'مثال: أكلة جديدة كل أسبوع. اضغطي «تعديل» واكتبي الرقم.')) + '</section>' +
+    '<section class="card"><div class="card-h"><h2>الأكلات التي تعلمتها</h2><span class="side">' + dishes.length + '</span></div>' + body +
     '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-dish">+ أكلة جديدة</button></section>';
 }
 
@@ -1166,13 +1177,13 @@ function viewWirds() {
     ? '<div class="chips">' + rem.map(function (r) {
         return '<button class="chip" data-act="' + (r.t === 'p' ? 'toggle-prayer' : 'toggle-wird') + '" data-id="' + r.k + '" data-k="' + r.k + '">' + esc(r.label) + '</button>';
       }).join('') + '</div>'
-    : '<p class="small muted">خلصت ورد النهارده كله.</p>';
+    : '<p class="small muted">انتهت أوراد اليوم كلها.</p>';
   var prayers = '<section class="card"><div class="card-h"><h2>الصلوات الخمس</h2><span class="side">' + pD + ' من 5</span></div>' +
     '<div class="chips">' + PRAYERS.map(function (p) {
       var on = d && d.prayers && d.prayers[p.k];
       return '<button class="chip' + (on ? ' on' : '') + '" data-act="toggle-prayer" data-k="' + p.k + '">' + (on ? '✓ ' : '') + p.label + '</button>';
     }).join('') + '</div>' +
-    '<p class="hintline">' + (pD === 5 ? 'الخمسة كاملين النهارده.' : 'فاضل ' + (5 - pD) + ' من الخمسة.') + ' سلسلة الأيام الكاملة: ' + pSt + ' يوم.</p></section>';
+    '<p class="hintline">' + (pD === 5 ? 'الصلوات الخمس كاملة اليوم.' : 'فاضل ' + (5 - pD) + ' من الخمسة.') + ' سلسلة الأيام الكاملة: ' + pSt + ' يوم.</p></section>';
   var wirds = '<section class="card"><div class="card-h"><h2>أورادي</h2><span class="side">' + wDone + ' من ' + wTotal + '</span></div>' +
     (wTotal ? '<ul class="list">' + state.wirds.map(function (w) {
       return '<li class="item">' + checkBtn('toggle-wird', w.id, wirdTicked(k, w.id), 'اتعمل') +
@@ -1180,12 +1191,12 @@ function viewWirds() {
         '<p class="item-sub">سلسلة ' + wirdStreak(w.id) + ' يوم</p></div>' +
         acts('edit-wird', 'del-wird', w.id) + '</li>';
     }).join('') + '</ul>'
-      : emptyBox('لسه مفيش أوراد', 'ضيفي اللي بتحبي تتابعيه، زي ورد القرآن أو أذكار الصباح والمساء.')) +
+      : emptyBox('لا توجد أوراد بعد', 'أضيفي ما تحبين متابعته، مثل ورد القرآن أو أذكار الصباح والمساء.')) +
     '<button class="btn btn-sm" style="margin-top:10px" data-act="add-wird">+ ورد جديد</button></section>';
   return head('العادات', 'الأوراد والعبادات', true) + wellSeg() +
-    '<section class="card"><div class="card-h"><h2>فاضل النهارده</h2><span class="side">' + (pD + wDone) + ' من ' + (5 + wTotal) + '</span></div>' +
+    '<section class="card"><div class="card-h"><h2>المتبقي اليوم</h2><span class="side">' + (pD + wDone) + ' من ' + (5 + wTotal) + '</span></div>' +
     remHTML +
-    '<p class="hintline">دوسي على أي حاجة عشان تتعلّم إنها خلصت.</p></section>' +
+    '<p class="hintline">اضغطي على أي عنصر ليُسجَّل انتهاؤه.</p></section>' +
     prayers + wirds;
 }
 
@@ -1193,24 +1204,43 @@ function viewListens() {
   var items = state.listens.slice().sort(function (a, b) {
     return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
   });
-  var rows = items.map(function (it) {
+  var isDone = function (it) { return !!it.finished || (toNum(it.total) > 0 && toNum(it.done) >= toNum(it.total)); };
+  var doneCount = items.filter(isDone).length;
+  var epTotal = items.reduce(function (a, it) { return a + toNum(it.total); }, 0);
+  var epDone = items.reduce(function (a, it) { return a + toNum(it.done); }, 0);
+  var summary = items.length ? '<section class="card"><div class="card-h"><h2>تقدّم الاستماع</h2><span class="side">' + doneCount + ' من ' + items.length + ' منتهية</span></div>' +
+    '<div class="bar"><i style="width:' + pct(doneCount, items.length) + '%"></i></div>' +
+    (epTotal ? '<p class="hintline">الحلقات: ' + epDone + ' من ' + epTotal + '.</p>' : '') + '</section>' : '';
+  var cards = items.map(function (it) {
     var isVid = it.kind === 'video';
+    var fin = isDone(it);
+    var total = toNum(it.total), done = toNum(it.done);
+    var p = total > 0 ? pct(done, total) : (done > 0 ? 100 : 0);
+    var logs = (it.log || []).slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 2);
     var name = it.url
       ? '<a class="openlink" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">' + esc(it.title) + '</a>'
       : esc(it.title);
-    return '<li class="item"><div class="item-body">' +
-      '<p class="item-t">' + name + '</p>' +
+    return '<article class="card"' + (fin ? ' style="border-color:var(--ok)"' : '') + '><div class="card-h"><h2>' + name + '</h2><span class="side">' +
+      (total ? done + '/' + total + ' حلقة' : (fin ? 'منتهٍ' : done + ' حلقة')) + '</span></div>' +
       '<p class="item-sub"><span class="pill' + (isVid ? ' ok' : '') + '">' + (isVid ? 'فيديو' : 'بودكاست') + '</span></p>' +
-      '</div>' + acts('edit-listen', 'del-listen', it.id) + '</li>';
+      '<div class="bar" style="margin-top:8px"><i style="width:' + p + '%"></i></div>' +
+      (logs.length ? '<div style="margin-top:8px">' + logs.map(function (l) {
+        return '<p class="item-n">· ' + shortDate(l.date) + ' · ' + esc(l.text) + '</p>';
+      }).join('') + '</div>' : '') +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:11px">' +
+      '<div style="display:flex;gap:6px;align-items:center">' +
+      '<button class="btn btn-sm' + (fin ? ' btn-primary' : '') + '" data-act="listen-done" data-id="' + it.id + '">' + (fin ? '✓ منتهٍ' : 'تمّ الانتهاء') + '</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="listen-plus" data-id="' + it.id + '">+ حلقة</button>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px">' +
+      '<button class="iconbtn" data-act="listen-log" data-id="' + it.id + '" aria-label="السجل">' + ICON.log + '</button>' +
+      '<button class="iconbtn" data-act="edit-listen" data-id="' + it.id + '" aria-label="تعديل">' + ICON.pencil + '</button>' +
+      '<button class="iconbtn danger" data-act="del-listen" data-id="' + it.id + '" aria-label="حذف">' + ICON.trash + '</button>' +
+      '</div></div></article>';
   }).join('');
-  var body = items.length
-    ? '<ul class="list">' + rows + '</ul>'
-    : emptyBox('لسه مفيش حاجة للاستماع', 'احفظي هنا أي بودكاست أو فيديو نفسك تسمعيه، وهتلاقيه مستني في مكانه.');
-  return head('العادات', 'بودكاست وفيديوهات تحبي تسمعيها', true) + wellSeg() +
-    '<section class="card"><div class="card-h"><h2>قايمة الاستماع</h2><span class="side">' + items.length + '</span></div>' +
-    body +
-    '<button class="btn btn-sm" style="margin-top:10px" data-act="add-listen">+ ضيفي حاجة</button></section>' +
-    (items.length ? '<p class="hintline">' + (items.some(function (x) { return x.url; }) ? 'دوسي على الاسم عشان تفتحي اللينك. ' : '') + 'اللي بتحفظيه هنا بيفضل على تليفونك، زي باقي الأبليكيشن.</p>' : '');
+  return head('العادات', 'بودكاست وفيديوهات تحبين سماعها', true) + wellSeg() +
+    (items.length ? summary + cards : emptyBox('لا يوجد شيء للاستماع بعد', 'احفظي هنا أي بودكاست أو فيديو ترغبين في سماعه، وستجدينه في مكانه.')) +
+    '<button class="btn btn-primary btn-block" data-act="add-listen">+ أضيفي عنصرًا</button>';
 }
 
 /* =========================================================
@@ -1233,17 +1263,17 @@ function dayBody(k) {
     }).join('') + '</div>';
   return '<div class="stats" style="margin-bottom:12px">' +
     '<div class="stat gold"><div class="k">السكور</div><div class="v">' + s + '</div></div>' +
-    '<div class="stat"><div class="k">تاسكات</div><div class="v">' + tasks.filter(function (t) { return t.done; }).length + '/' + tasks.length + '</div></div>' +
+    '<div class="stat"><div class="k">مهام</div><div class="v">' + tasks.filter(function (t) { return t.done; }).length + '/' + tasks.length + '</div></div>' +
     '<div class="stat"><div class="k">مية</div><div class="v">' + ((d && d.water) || 0) + '</div></div></div>' +
     chips +
     worship +
     (tasks.length ? '<ul class="list">' + tasks.map(function (t) { return taskRow(t, k, true); }).join('') + '</ul>'
-      : '<p class="small muted">مفيش تاسكات في اليوم ده.</p>') +
-    '<form class="add" data-form="quick-task" data-day="' + k + '"><input class="input" name="text" placeholder="ضيفي تاسك لليوم ده…" maxlength="140" aria-label="تاسك"><button class="btn btn-primary" type="submit">ضيفي</button></form>' +
+      : '<p class="small muted">لا توجد مهام في هذا اليوم.</p>') +
+    '<form class="add" data-form="quick-task" data-day="' + k + '"><input class="input" name="text" placeholder="أضيفي مهمة لهذا اليوم…" maxlength="140" aria-label="مهمة"><button class="btn btn-primary" type="submit">أضيفي</button></form>' +
     '<div class="field" style="margin-top:12px"><label for="daynote">ملاحظة اليوم</label>' +
-    '<textarea class="input" id="daynote" data-note="' + k + '" rows="3" placeholder="إيه اللي حصل النهارده؟">' + esc((d && d.note) || '') + '</textarea></div>' +
-    '<div class="btnrow" style="margin-top:6px"><button class="btn btn-sm" data-act="water-plus" data-day="' + k + '">+ كوباية مية</button>' +
-    '<button class="btn btn-sm btn-ghost" data-act="close-sheet">قفل</button></div>';
+    '<textarea class="input" id="daynote" data-note="' + k + '" rows="3" placeholder="ماذا حدث اليوم؟">' + esc((d && d.note) || '') + '</textarea></div>' +
+    '<div class="btnrow" style="margin-top:6px"><button class="btn btn-sm" data-act="water-plus" data-day="' + k + '">+ كوب ماء</button>' +
+    '<button class="btn btn-sm btn-ghost" data-act="close-sheet">إغلاق</button></div>';
 }
 function viewLog() {
   var keys = Object.keys(state.days).filter(function (k) { return dayHasData(state.days[k]); }).sort().reverse().slice(0, 120);
@@ -1253,7 +1283,7 @@ function viewLog() {
     return '<li><button class="rowbtn" data-act="open-day" data-day="' + k + '">' +
       '<span class="logscore' + (s >= 60 ? ' good' : '') + '">' + s + '</span>' +
       '<span class="rowmain"><span class="rowt">' + niceDate(k) + '</span>' +
-      '<span class="rows">' + tasks.filter(function (t) { return t.done; }).length + ' تاسك · ' + (d.water || 0) + ' كوباية' + (note ? ' · ' + esc(note.slice(0, 40)) : '') + '</span></span>' +
+      '<span class="rows">' + tasks.filter(function (t) { return t.done; }).length + ' مهمة · ' + (d.water || 0) + ' كوباية' + (note ? ' · ' + esc(note.slice(0, 40)) : '') + '</span></span>' +
       '<span class="rowchev">' + ICON.back + '</span></button></li>';
   }).join('');
   var sum = keys.slice(0, 7).reduce(function (a, k) { return a + scoreOf(state.days[k]); }, 0);
@@ -1263,9 +1293,9 @@ function viewLog() {
     '<div class="stat gold"><div class="k">متوسط آخر أسبوع</div><div class="v">' + avg + '</div></div>' +
     '<div class="stat"><div class="k">سلسلة</div><div class="v">' + streak() + ' يوم</div></div>' +
     '<div class="stat"><div class="k">أيام متسجلة</div><div class="v">' + keys.length + '</div></div></div>' +
-    '<p class="hintline">كل يوم بيتسجل لوحده. دوسي على أي يوم تشوفي تفاصيله وتعدّليها.</p></section>' +
+    '<p class="hintline">كل يوم يُسجَّل وحده. اضغطي على أي يوم لعرض تفاصيله وتعديلها.</p></section>' +
     (keys.length ? '<section class="card"><div class="card-h"><h2>الأيام</h2><span class="side">الأحدث الأول</span></div><ul class="loglist">' + rows + '</ul></section>'
-      : '<section class="card">' + emptyBox('السجل لسه فاضي', 'أول يوم تكتبي فيه تاسك أو ملاحظة هيظهر هنا بسكوره.') + '</section>');
+      : '<section class="card">' + emptyBox('السجل فارغ بعد', 'أول يوم تكتبين فيه مهمة أو ملاحظة سيظهر هنا بتقييمه.') + '</section>');
 }
 
 /* =========================================================
@@ -1278,11 +1308,11 @@ function delItem(coll, id, title, msg) {
   var it = findById(coll, id);
   if (!it) return;
   askConfirm({
-    title: title, msg: msg || 'هتتشال خالص، ومش هينفع نرجّعها.', yes: 'أيوه امسحي',
+    title: title, msg: msg || 'ستُحذف نهائيًا، ولن يمكن استرجاعها.', yes: 'نعم، احذفي',
     onYes: function () {
       var i = coll.indexOf(it);
       if (i >= 0) coll.splice(i, 1);
-      touch(); render(); repaint(); toast('اتمسح');
+      touch(); render(); repaint(); toast('تم الحذف');
     }
   });
 }
@@ -1290,9 +1320,9 @@ function editSavings() {
   var sv = state.savings;
   openSheet({
     title: 'هدف التحدي',
-    body: '<form id="sv-form"><div class="field"><label for="svt">المبلغ اللي نفسك توصليله (ج.م)</label>' +
+    body: '<form id="sv-form"><div class="field"><label for="svt">المبلغ الذي تريدين الوصول إليه (ج.م)</label>' +
       '<input class="input" id="svt" name="target" type="number" inputmode="decimal" min="0" placeholder="12000" value="' + (sv.target || '') + '"></div>' +
-      '<div class="field"><label for="svm">المدة (شهور)</label><input class="input" id="svm" name="months" type="number" inputmode="numeric" min="0" placeholder="12" value="' + (sv.months || '') + '"></div>' +
+      '<div class="field"><label for="svm">المدة (بالأشهر)</label><input class="input" id="svm" name="months" type="number" inputmode="numeric" min="0" placeholder="12" value="' + (sv.months || '') + '"></div>' +
       '<div class="field"><label for="svs">تاريخ البداية</label><input class="input" id="svs" name="start" type="date" value="' + (sv.start || dk()) + '"></div>' +
       '<div class="btnrow" style="margin-top:8px"><button class="btn btn-primary" type="submit">احفظي</button>' +
       '<button type="button" class="btn btn-ghost" data-act="close-sheet">إلغاء</button></div></form>',
@@ -1303,7 +1333,7 @@ function editSavings() {
         sv.target = Math.max(0, toNum(fd.get('target')));
         sv.months = Math.max(0, toNum(fd.get('months')));
         sv.start = String(fd.get('start') || '');
-        touch(); closeSheet(); render(); toast('اتحفظ');
+        touch(); closeSheet(); render(); toast('تم الحفظ');
       });
     }
   });
@@ -1311,7 +1341,7 @@ function editSavings() {
 function editCookTarget() {
   openSheet({
     title: 'هدف الطبخ الأسبوعي',
-    sub: 'كام أكلة جديدة في الأسبوع؟',
+    sub: 'كم أكلة جديدة في الأسبوع؟',
     body: '<form id="ck-form"><div class="field"><label for="ckt">عدد الأكلات</label>' +
       '<input class="input" id="ckt" name="n" type="number" inputmode="numeric" min="0" placeholder="2" value="' + (state.cookingTarget || '') + '"></div>' +
       '<div class="btnrow" style="margin-top:8px"><button class="btn btn-primary" type="submit">احفظي</button>' +
@@ -1320,7 +1350,7 @@ function editCookTarget() {
       $('#ck-form', root).addEventListener('submit', function (e) {
         e.preventDefault();
         state.cookingTarget = Math.max(0, toNum(new FormData(e.target).get('n')));
-        touch(); closeSheet(); render(); toast('اتحفظ');
+        touch(); closeSheet(); render(); toast('تم الحفظ');
       });
     }
   });
@@ -1336,12 +1366,33 @@ function openCourseLog(cid) {
             '<p class="item-sub">' + shortDate(l.date) + '</p></div>' +
             '<div class="item-acts"><button class="iconbtn danger" data-act="del-courselog" data-id="' + l.id + '" data-course="' + c.id + '" aria-label="مسح">' + ICON.trash + '</button></div></li>';
         }).join('') + '</ul>'
-      : emptyBox('لسه مفيش تسجيل', 'كل حصة سجّلي فيها حاجة واحدة اتعلمتيها — بعد شهور هتشوفي الفرق.')) +
+      : emptyBox('لا يوجد تسجيل بعد', 'في كل حصة سجّلي شيئًا واحدًا تعلمتيه، وبعد أشهر سترين الفرق.')) +
       '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-courselog" data-id="' + c.id + '">+ سجّلي حصة</button>';
     var root = $('#sheet-root');
     if (root && root.firstElementChild) $('.sheet-body', root).innerHTML = body;
   };
-  openSheet({ title: 'سجل: ' + c.name, body: '' });
+  openSheet({ title: 'السجل: ' + c.name, body: '' });
+  sheetPaint = paint;
+  paint();
+}
+
+function openListenLog(lid) {
+  var it = findById(state.listens, lid);
+  if (!it) return;
+  var paint = function () {
+    var logs = (it.log || []).slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+    var body = (logs.length
+      ? '<ul class="list">' + logs.map(function (l) {
+          return '<li class="item"><div class="item-body"><p class="item-t">' + esc(l.text) + '</p>' +
+            '<p class="item-sub">' + shortDate(l.date) + '</p></div>' +
+            '<div class="item-acts"><button class="iconbtn danger" data-act="del-listenlog" data-id="' + l.id + '" data-listen="' + it.id + '" aria-label="حذف">' + ICON.trash + '</button></div></li>';
+        }).join('') + '</ul>'
+      : emptyBox('لا يوجد تسجيل بعد', 'سجّلي في كل مرة حلقة سمعتِها أو ملاحظة تستحق البقاء.')) +
+      '<button class="btn btn-primary btn-block" style="margin-top:10px" data-act="add-listenlog" data-id="' + it.id + '">+ سجّلي حلقة</button>';
+    var root = $('#sheet-root');
+    if (root && root.firstElementChild) $('.sheet-body', root).innerHTML = body;
+  };
+  openSheet({ title: 'السجل: ' + it.title, body: '' });
   sheetPaint = paint;
   paint();
 }
@@ -1350,7 +1401,7 @@ function openDay(k) {
     var root = $('#sheet-root');
     if (root && root.firstElementChild) $('.sheet-body', root).innerHTML = dayBody(k);
   };
-  openSheet({ title: niceDate(k), sub: 'تقدري تعدّلي أي حاجة في اليوم ده', body: dayBody(k) });
+  openSheet({ title: niceDate(k), sub: 'يمكنك تعديل أي شيء في هذا اليوم', body: dayBody(k) });
   sheetPaint = paint;
 }
 
@@ -1370,7 +1421,7 @@ function doExport() {
   setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
   state.lastBackup = nowISO();
   touch(); render();
-  toast('النسخة نزلت على جهازك');
+  toast('تم تنزيل النسخة على جهازك');
 }
 function doImport(file) {
   if (!file) return;
@@ -1382,7 +1433,7 @@ function doImport(file) {
       data = parsed && parsed.data ? parsed.data : parsed;
       if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('bad');
     } catch (e) {
-      toast('الملف مش مقروء — اتأكدي إنه نسخة من التطبيق');
+      toast('الملف غير مقروء، تأكدي أنه نسخة من التطبيق');
       return;
     }
     var counts = [
@@ -1391,15 +1442,15 @@ function doImport(file) {
       (data.expenses ? data.expenses.length : 0) + ' مصروف'
     ].join(' · ');
     askConfirm({
-      title: 'نستبدل الداتا الحالية؟',
-      msg: 'النسخة فيها: ' + counts + '. كل اللي على الجهاز دلوقتي هيتم استبداله. متأكدة؟',
-      yes: 'أيوه رجّعيها',
+      title: 'هل نستبدل البيانات الحالية؟',
+      msg: 'النسخة تحتوي على: ' + counts + '. كل ما على الجهاز الآن سيُستبدل. هل أنت هل أنت متأكدة؟',
+      yes: 'نعم، استعيديها',
       onYes: function () {
         state = normalize(data);
         tab = 'home';
         state.ui.tab = 'home';
         touch(); render();
-        toast('رجعت النسخة');
+        toast('تمت استعادة النسخة');
       }
     });
   };
@@ -1413,9 +1464,9 @@ function applyPrefs() {
   document.documentElement.setAttribute('data-size', z);
 }
 function openSettings() {
-  var themes = [['original', 'الأصلي'], ['night', 'ليلي'], ['olive', 'زيتوني'], ['plum', 'خمري']];
+  var themes = [['original', 'الأصلي'], ['night', 'ليلي'], ['olive', 'زيتوني'], ['plum', 'خمري'], ['sea', 'بحري'], ['rose', 'وردي'], ['sand', 'رملي']];
   var sizes = [['sm', 'صغير'], ['md', 'عادي'], ['lg', 'كبير']];
-  var body = '<p class="small muted" style="margin-bottom:4px">الشكل ده ليكي بس، وبيتحفظ على تليفونك مع باقي الداتا.</p>' +
+  var body = '<p class="small muted" style="margin-bottom:4px">هذا الشكل لك بس، ويُحفظ على هاتفك مع باقي البيانات.</p>' +
     '<div class="setlabel">اللون</div>' +
     '<div class="themes">' + themes.map(function (t) {
       var on = (state.ui.theme || 'original') === t[0];
@@ -1426,8 +1477,8 @@ function openSettings() {
     '<div class="seg">' + sizes.map(function (s) {
       return '<button data-act="set-size" data-v="' + s[0] + '" class="' + ((state.ui.size || 'md') === s[0] ? 'on' : '') + '">' + s[1] + '</button>';
     }).join('') + '</div>' +
-    '<p class="hintline">لو حبيتي ترجعي زي الأول: <button class="linkbtn" data-act="reset-prefs">رجّعي الأصلي</button></p>' +
-    '<div class="btnrow" style="margin-top:12px"><button class="btn btn-primary" data-act="close-sheet">تمام</button></div>';
+    '<p class="hintline">للرجوع إلى الشكل الأول: <button class="linkbtn" data-act="reset-prefs">استعادة الأصلي</button></p>' +
+    '<div class="btnrow" style="margin-top:12px"><button class="btn btn-primary" data-act="close-sheet">حسنًا</button></div>';
   openSheet({ title: 'إعدادات', sub: 'اللون وحجم الخط', body: body });
 }
 
@@ -1498,7 +1549,7 @@ document.addEventListener('click', function (e) {
       if (t2) { t2.done = !t2.done; touch(); render(); repaint(); }
       break;
     case 'edit-task': d = getDay(k, true); t2 = findById(d.tasks, id); if (t2) openForm('task', t2, { day: k }); break;
-    case 'del-task': d = getDay(k, true); delItem(d.tasks, id, 'نمسح التاسك؟'); break;
+    case 'del-task': d = getDay(k, true); delItem(d.tasks, id, 'حذف المهمة؟'); break;
 
     case 'toggle-habit':
       d = getDay(k, true);
@@ -1506,7 +1557,7 @@ document.addEventListener('click', function (e) {
       touch(); render(); repaint(); break;
     case 'add-habit': openForm('habit', null, {}); break;
     case 'edit-habit': t2 = findById(state.habits, id); if (t2) openForm('habit', t2, {}); break;
-    case 'del-habit': delItem(state.habits, id, 'نمسح العادة؟', 'هتتشال من كل الأيام، مش بس النهارده.'); break;
+    case 'del-habit': delItem(state.habits, id, 'حذف العادة؟', 'ستُحذف من كل الأيام، وليس من اليوم فقط.'); break;
 
     case 'toggle-prayer':
       d = getDay(k, true);
@@ -1520,23 +1571,45 @@ document.addEventListener('click', function (e) {
       touch(); render(); repaint(); break;
     case 'add-wird': openForm('wird', null, {}); break;
     case 'edit-wird': t2 = findById(state.wirds, id); if (t2) openForm('wird', t2, {}); break;
-    case 'del-wird': delItem(state.wirds, id, 'نمسح الورد ده؟', 'هيتشال من كل الأيام، مش بس النهارده.'); break;
+    case 'del-wird': delItem(state.wirds, id, 'حذف هذا الورد؟', 'سيُحذف من كل الأيام، وليس من اليوم فقط.'); break;
 
     case 'add-listen': openForm('listen', null, {}); break;
     case 'edit-listen': t2 = findById(state.listens, id); if (t2) openForm('listen', t2, {}); break;
-    case 'del-listen': delItem(state.listens, id, 'نمسحها من القايمة؟'); break;
+    case 'del-listen': delItem(state.listens, id, 'حذفها من القائمة؟'); break;
+    case 'listen-plus':
+      t2 = findById(state.listens, id);
+      if (t2) {
+        t2.done = clamp(toNum(t2.done) + 1, 0, toNum(t2.total) || 9999);
+        if (toNum(t2.total) > 0 && toNum(t2.done) >= toNum(t2.total)) t2.finished = true;
+        touch(); render(); toast(t2.finished ? 'انتهى العنصر بالكامل، أحسنت' : 'حلقة إضافية، أحسنت');
+      }
+      break;
+    case 'listen-done':
+      t2 = findById(state.listens, id);
+      if (t2) {
+        t2.finished = !t2.finished;
+        if (t2.finished && toNum(t2.total) > 0) t2.done = toNum(t2.total);
+        touch(); render(); toast(t2.finished ? 'تم تسجيل الانتهاء' : 'أُعيد إلى غير المنتهي');
+      }
+      break;
+    case 'listen-log': openListenLog(id); break;
+    case 'add-listenlog': t2 = findById(state.listens, id); if (t2) openForm('listenLog', null, { listen: t2 }); break;
+    case 'del-listenlog':
+      t2 = findById(state.listens, el.dataset.listen);
+      if (t2) delItem(t2.log, id, 'حذف التسجيل؟');
+      break;
 
     case 'add-goal': openForm('goal', null, {}); break;
     case 'edit-goal': t2 = findById(state.goals, id); if (t2) openForm('goal', t2, {}); break;
-    case 'del-goal': delItem(state.goals, id, 'نمسح الهدف؟'); break;
+    case 'del-goal': delItem(state.goals, id, 'حذف الهدف؟'); break;
     case 'goal-step':
       t2 = findById(state.goals, id);
-      if (t2) { t2.current = clamp(t2.current + toNum(el.dataset.step), 0, t2.target); touch(); render(); toast(t2.current >= t2.target ? 'الهدف خلص، ألف مبروك' : 'اتحدّث'); }
+      if (t2) { t2.current = clamp(t2.current + toNum(el.dataset.step), 0, t2.target); touch(); render(); toast(t2.current >= t2.target ? 'اكتمل الهدف، مبروك' : 'تم التحديث'); }
       break;
 
     case 'add-deposit': openForm('deposit', null, {}); break;
     case 'edit-deposit': t2 = findById(state.savings.deposits, id); if (t2) openForm('deposit', t2, {}); break;
-    case 'del-deposit': delItem(state.savings.deposits, id, 'نمسح الإيداع؟'); break;
+    case 'del-deposit': delItem(state.savings.deposits, id, 'حذف الإيداع؟'); break;
     case 'edit-savings': editSavings(); break;
 
     case 'money-month':
@@ -1545,68 +1618,68 @@ document.addEventListener('click', function (e) {
 
     case 'add-income': openForm('income', null, {}); break;
     case 'edit-income': t2 = findById(state.income, id); if (t2) openForm('income', t2, {}); break;
-    case 'del-income': delItem(state.income, id, 'نمسح الدخل؟'); break;
+    case 'del-income': delItem(state.income, id, 'حذف الدخل؟'); break;
     case 'add-expense': openForm('expense', null, {}); break;
     case 'edit-expense': t2 = findById(state.expenses, id); if (t2) openForm('expense', t2, {}); break;
-    case 'del-expense': delItem(state.expenses, id, 'نمسح المصروف؟'); break;
+    case 'del-expense': delItem(state.expenses, id, 'حذف المصروف؟'); break;
 
     case 'add-gift': openForm('gift', null, {}); break;
     case 'edit-gift': t2 = findById(state.charity, id); if (t2) openForm('gift', t2, {}); break;
-    case 'del-gift': delItem(state.charity, id, 'نمسح الصدقة؟'); break;
+    case 'del-gift': delItem(state.charity, id, 'حذف الصدقة؟'); break;
 
     case 'add-weight': openForm('weight', null, {}); break;
     case 'edit-weight': t2 = findById(state.weights, id); if (t2) openForm('weight', t2, {}); break;
-    case 'del-weight': delItem(state.weights, id, 'نمسح القياس؟'); break;
+    case 'del-weight': delItem(state.weights, id, 'حذف القياس؟'); break;
     case 'add-sleep': openForm('sleep', null, {}); break;
     case 'edit-sleep': t2 = findById(state.sleeps, id); if (t2) openForm('sleep', t2, {}); break;
-    case 'del-sleep': delItem(state.sleeps, id, 'نمسح النومة؟'); break;
+    case 'del-sleep': delItem(state.sleeps, id, 'حذف النومة؟'); break;
 
     case 'add-work': openForm('work', null, {}); break;
     case 'edit-work': t2 = findById(state.work, id); if (t2) openForm('work', t2, {}); break;
-    case 'del-work': delItem(state.work, id, 'نمسح الشغل ده؟'); break;
+    case 'del-work': delItem(state.work, id, 'حذف هذا العمل؟'); break;
     case 'toggle-work': t2 = findById(state.work, id); if (t2) { t2.done = !t2.done; touch(); render(); } break;
 
     case 'add-course': openForm('course', null, {}); break;
     case 'edit-course': t2 = findById(state.courses, id); if (t2) openForm('course', t2, {}); break;
-    case 'del-course': delItem(state.courses, id, 'نمسح الكورس؟', 'هيتشال معاه سجل الحصص.'); break;
+    case 'del-course': delItem(state.courses, id, 'حذف الكورس؟', 'سيُحذف معه سجل الحصص.'); break;
     case 'course-plus':
       t2 = findById(state.courses, id);
-      if (t2) { t2.done = clamp(t2.done + 1, 0, t2.total || 999); touch(); render(); toast('حصة زيادة، برافو'); }
+      if (t2) { t2.done = clamp(t2.done + 1, 0, t2.total || 999); touch(); render(); toast('حصة إضافية، أحسنت'); }
       break;
     case 'course-log': openCourseLog(id); break;
     case 'add-courselog': t2 = findById(state.courses, id); if (t2) openForm('courseLog', null, { course: t2 }); break;
     case 'del-courselog':
       t2 = findById(state.courses, el.dataset.course);
-      if (t2) delItem(t2.log, id, 'نمسح التسجيل؟');
+      if (t2) delItem(t2.log, id, 'حذف التسجيل؟');
       break;
 
     case 'add-workshop': openForm('workshop', null, {}); break;
     case 'edit-workshop': t2 = findById(state.workshops, id); if (t2) openForm('workshop', t2, {}); break;
-    case 'del-workshop': delItem(state.workshops, id, 'نمسح الدورة؟'); break;
+    case 'del-workshop': delItem(state.workshops, id, 'حذف الدورة؟'); break;
 
     case 'add-book': openForm('book', null, {}); break;
     case 'edit-book': t2 = findById(state.books, id); if (t2) openForm('book', t2, {}); break;
-    case 'del-book': delItem(state.books, id, 'نمسح الكتاب؟'); break;
+    case 'del-book': delItem(state.books, id, 'حذف الكتاب؟'); break;
     case 'book-step':
       t2 = findById(state.books, id);
-      if (t2) { t2.read = clamp(t2.read + toNum(el.dataset.step), 0, t2.total || 99999); touch(); render(); toast('تمام، كمّلي'); }
+      if (t2) { t2.read = clamp(t2.read + toNum(el.dataset.step), 0, t2.total || 99999); touch(); render(); toast('حسنًا، واصلي'); }
       break;
 
     case 'add-subject': openForm('subject', null, {}); break;
     case 'edit-subject': t2 = findById(state.subjects, id); if (t2) openForm('subject', t2, {}); break;
-    case 'del-subject': delItem(state.subjects, id, 'نمسح المادة؟'); break;
+    case 'del-subject': delItem(state.subjects, id, 'حذف المادة؟'); break;
     case 'subject-plus':
       t2 = findById(state.subjects, id);
       if (t2) {
         if (t2.week !== weekKey()) { t2.week = weekKey(); t2.done = 0; }
         t2.done = clamp(t2.done + 1, 0, t2.target || 999);
-        touch(); render(); toast('درس خلص');
+        touch(); render(); toast('درس منتهٍ');
       }
       break;
 
     case 'add-dish': openForm('dish', null, {}); break;
     case 'edit-dish': t2 = findById(state.dishes, id); if (t2) openForm('dish', t2, {}); break;
-    case 'del-dish': delItem(state.dishes, id, 'نمسح الأكلة؟'); break;
+    case 'del-dish': delItem(state.dishes, id, 'حذف الأكلة؟'); break;
     case 'edit-cook-target': editCookTarget(); break;
 
     case 'open-day': openDay(k); break;
@@ -1618,14 +1691,14 @@ document.addEventListener('click', function (e) {
       break;
     case 'clear-all':
       askConfirm({
-        title: 'نمسح كل حاجة؟',
-        msg: 'كل الأيام والأهداف والفلوس والقياسات هتتشال من الجهاز. لو معندكيش نسخة احتياطية مش هينفع نرجّعها.',
-        yes: 'أيوه امسحي كل حاجة',
+        title: 'حذف كل شيء؟',
+        msg: 'ستُحذف كل الأيام والأهداف والمال والقياسات من الجهاز. دون نسخة احتياطية لن يمكن استرجاعها.',
+        yes: 'نعم، احذفي كل شيء',
         onYes: function () {
           state = blank();
           tab = 'home';
           touch(); render();
-          toast('اتمسح كله — بداية جديدة');
+          toast('تم حذف كل شيء، بداية جديدة');
         }
       });
       break;
@@ -1645,7 +1718,7 @@ document.addEventListener('submit', function (e) {
   touch(); render(); repaint();
   var again = document.querySelector('form[data-form="quick-task"] input[name="text"]');
   if (again) again.focus();
-  toast('اتضاف');
+  toast('تمت الإضافة');
 });
 
 document.addEventListener('change', function (e) {
@@ -1672,7 +1745,7 @@ document.addEventListener('keydown', function (e) {
 var lastDay = dk();
 function greet() {
   var h = new Date().getHours();
-  if (h < 5) return 'لسه صاحية يا سلمى؟';
+  if (h < 5) return 'هل ما زلت مستيقظة يا سلمى؟';
   if (h < 12) return 'صباح الخير يا سلمى';
   if (h < 18) return 'نهارك سعيد يا سلمى';
   return 'مساء الخير يا سلمى';
