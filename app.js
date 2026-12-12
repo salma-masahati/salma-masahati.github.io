@@ -87,6 +87,7 @@ function blank() {
     dishes: [],
     weights: [],
     sleeps: [],
+    listens: [],
     cookingTarget: 0,
     lastBackup: '',
     ui: { tab: 'home', month: monthKey(), moneyMonth: monthKey() }
@@ -167,6 +168,7 @@ function normalize(raw) {
   s.dishes = cleanList(raw.dishes, { name: 's', skill: 's', date: 'd', note: 's' });
   s.weights = cleanList(raw.weights, { kg: 'n', date: 'd' });
   s.sleeps = cleanList(raw.sleeps, { date: 'd', bed: 't', wake: 't' });
+  s.listens = cleanList(raw.listens, { title: 's', url: 's', kind: 's' });
   s.cookingTarget = n1(raw.cookingTarget);
   s.lastBackup = s1(raw.lastBackup);
   var ui = raw.ui && typeof raw.ui === 'object' ? raw.ui : {};
@@ -283,6 +285,7 @@ function fieldHTML(f, val) {
     }).join('') + '</select>';
   } else {
     inner = '<input class="input" id="' + id + '" name="' + f.n + '" type="' + (f.t || 'text') + '" value="' + esc(val) + '"' +
+      (f.dir ? ' dir="' + f.dir + '"' : '') +
       ' placeholder="' + esc(f.ph || '') + '"' +
       (f.step ? ' step="' + f.step + '"' : '') +
       (f.min != null ? ' min="' + f.min + '"' : '') +
@@ -606,6 +609,27 @@ var FORMS = {
     save: function (d) { var kg = toNum(d.kg); if (kg <= 0) return false; return { kg: Math.round(kg * 10) / 10, date: d.date || dk() }; },
     coll: function () { return state.weights; }
   },
+  listen: {
+    title: 'حاجة جديدة للاستماع', editTitle: 'تعديل حاجة للاستماع',
+    fields: [
+      { n: 'title', l: 'اسمها إيه', t: 'text', ph: 'بودكاست عن العادات', required: true },
+      { n: 'url', l: 'اللينك (لو معاكي)', t: 'text', ph: 'https://example.com/episode', dir: 'ltr' },
+      { n: 'kind', l: 'نوعها', t: 'select', opts: [{ v: 'podcast', l: 'بودكاست' }, { v: 'video', l: 'فيديو' }] }
+    ],
+    def: { kind: 'podcast' },
+    hint: 'لو حطيتي لينك، دوسي على الاسم وهيتفتح عندك.',
+    save: function (d) {
+      if (!d.title) { toast('اكتبي اسمها الأول'); return false; }
+      var u = (d.url || '').trim();
+      if (u) {
+        if (/^(javascript|data|vbscript):/i.test(u)) { toast('اللينك ده مش مناسب'); return false; }
+        if (!/^https?:\/\//i.test(u)) u = 'https://' + u.replace(/^\/+/, '');
+        if (!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(u)) { toast('اللينك مش مظبوط، جرّبي تنسخيه كامل'); return false; }
+      }
+      return { title: d.title.slice(0, 90), url: u.slice(0, 500), kind: d.kind === 'video' ? 'video' : 'podcast' };
+    },
+    coll: function () { return state.listens; }
+  },
   sleep: {
     title: 'نومة جديدة', editTitle: 'تعديل النومة',
     fields: [{ n: 'date', l: 'تاريخ النومة', t: 'date' },
@@ -625,14 +649,14 @@ var SECTIONS = [
   { id: 'goals', name: 'الأهداف', icon: 'goals' },
   { id: 'budget', name: 'الفلوس', icon: 'budget' },
   { id: 'courses', name: 'العلم والتطوير', icon: 'courses' },
-  { id: 'health', name: 'الصحة والعادات', icon: 'health' },
+  { id: 'health', name: 'العادات', icon: 'health' },
   { id: 'work', name: 'الشغل', icon: 'work' },
   { id: 'log', name: 'السجل', icon: 'log' }
 ];
 var TITLES = {
-  home: 'مساحتي', tasks: 'المهام', goals: 'الأهداف', savings: 'تحدي الادخار', health: 'الصحة',
+  home: 'مساحتي', tasks: 'المهام', goals: 'الأهداف', savings: 'تحدي الادخار', health: 'العادات',
   budget: 'الميزانية', charity: 'الصدقة', work: 'الشغل', courses: 'الكورسات', workshops: 'الدورات',
-  reading: 'القراءة والعادات', learning: 'طلب العلم', cooking: 'تعلم الطبخ', log: 'السجل'
+  reading: 'القراءة والعادات', learning: 'طلب العلم', cooking: 'تعلم الطبخ', listens: 'الاستماع', log: 'السجل'
 };
 var PRIMARY = { home: 1, tasks: 1, budget: 1, health: 1, log: 1 };
 
@@ -651,7 +675,7 @@ function hubSeg(parts) {
   }).join('') + '</div>';
 }
 function learnSeg() { return hubSeg([['courses', 'الكورسات'], ['workshops', 'الدورات'], ['learning', 'طلب العلم']]); }
-function wellSeg() { return hubSeg([['health', 'الصحة'], ['cooking', 'الطبخ'], ['reading', 'القراءة'], ['wirds', 'الأوراد']]); }
+function wellSeg() { return hubSeg([['health', 'الصحة'], ['cooking', 'الطبخ'], ['reading', 'القراءة'], ['wirds', 'الأوراد'], ['listens', 'الاستماع']]); }
 function emptyBox(title, text) {
   return '<div class="empty"><b>' + esc(title) + '</b>' + esc(text) + '</div>';
 }
@@ -964,7 +988,7 @@ function viewHealth() {
       '<div class="item-acts"><button class="iconbtn" data-act="edit-sleep" data-id="' + s.id + '" aria-label="تعديل">' + ICON.pencil + '</button>' +
       '<button class="iconbtn danger" data-act="del-sleep" data-id="' + s.id + '" aria-label="مسح">' + ICON.trash + '</button></div></li>';
   }).join('');
-  return head('الصحة والعادات', 'الوزن والنوم والمية') + wellSeg() +
+  return head('العادات', 'الوزن والنوم والمية') + wellSeg() +
     '<section class="card"><div class="card-h"><h2>الوزن</h2><span class="side">' + (w.length ? w.length + ' قياس' : 'لسه فاضي') + '</span></div>' +
     (w.length
       ? '<div class="stats"><div class="stat"><div class="k">آخر وزن</div><div class="v">' + nf(latest.kg, 1) + ' كجم</div></div>' +
@@ -1074,7 +1098,7 @@ function viewReading() {
       '<div class="item-body"><p class="item-t">' + esc(h.label) + '</p>' +
       '<p class="item-sub">سلسلة ' + habitStreak(h.id) + ' يوم</p></div>' + acts('edit-habit', 'del-habit', h.id) + '</li>';
   }).join('') + '</ul>' : emptyBox('عاداتك لسه فاضية', 'عادة واحدة صغيرة كل يوم أقوى من عشرة خطط. ابدأي بواحدة.');
-  return head('الصحة والعادات', 'القراءة والعادات اليومية', true) + wellSeg() +
+  return head('العادات', 'القراءة والعادات اليومية', true) + wellSeg() +
     '<section class="card"><div class="card-h"><h2>عاداتي النهارده</h2><span class="side">' + state.habits.filter(function (h) { return habitTicked(k, h.id); }).length + '/' + state.habits.length + '</span></div>' +
     habits + '<button class="btn btn-sm" style="margin-top:10px" data-act="add-habit">+ عادة جديدة</button></section>' +
     '<div class="card-h" style="margin:12px 2px 8px"><h2>كتبي</h2><span class="side">' + state.books.length + '</span></div>' +
@@ -1116,7 +1140,7 @@ function viewCooking() {
       '<div class="item-acts"><button class="iconbtn" data-act="edit-dish" data-id="' + d.id + '" aria-label="تعديل">' + ICON.pencil + '</button>' +
       '<button class="iconbtn danger" data-act="del-dish" data-id="' + d.id + '" aria-label="مسح">' + ICON.trash + '</button></div></li>';
   }).join('') + '</ul>' : emptyBox('المطبخ مستنيكي', 'أول أكلة تتعلميها سجّليها — حتى لو بيض. بعدها الأرقام تحكي.');
-  return head('الصحة والعادات', 'تعلم الطبخ', true) + wellSeg() +
+  return head('العادات', 'تعلم الطبخ', true) + wellSeg() +
     '<section class="card"><div class="card-h"><h2>هدف الأسبوع</h2><button class="btn btn-sm btn-ghost" data-act="edit-cook-target">تعديل</button></div>' +
     (t ? '<div class="stats"><div class="stat"><div class="k">الهدف</div><div class="v">' + t + ' أكلة</div></div>' +
       '<div class="stat gold"><div class="k">الأسبوع ده</div><div class="v">' + n + '</div></div>' +
@@ -1158,11 +1182,35 @@ function viewWirds() {
     }).join('') + '</ul>'
       : emptyBox('لسه مفيش أوراد', 'ضيفي اللي بتحبي تتابعيه، زي ورد القرآن أو أذكار الصباح والمساء.')) +
     '<button class="btn btn-sm" style="margin-top:10px" data-act="add-wird">+ ورد جديد</button></section>';
-  return head('الصحة والعادات', 'الأوراد والعبادات', true) + wellSeg() +
+  return head('العادات', 'الأوراد والعبادات', true) + wellSeg() +
     '<section class="card"><div class="card-h"><h2>فاضل النهارده</h2><span class="side">' + (pD + wDone) + ' من ' + (5 + wTotal) + '</span></div>' +
     remHTML +
     '<p class="hintline">دوسي على أي حاجة عشان تتعلّم إنها خلصت.</p></section>' +
     prayers + wirds;
+}
+
+function viewListens() {
+  var items = state.listens.slice().sort(function (a, b) {
+    return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+  });
+  var rows = items.map(function (it) {
+    var isVid = it.kind === 'video';
+    var name = it.url
+      ? '<a class="openlink" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">' + esc(it.title) + '</a>'
+      : esc(it.title);
+    return '<li class="item"><div class="item-body">' +
+      '<p class="item-t">' + name + '</p>' +
+      '<p class="item-sub"><span class="pill' + (isVid ? ' ok' : '') + '">' + (isVid ? 'فيديو' : 'بودكاست') + '</span></p>' +
+      '</div>' + acts('edit-listen', 'del-listen', it.id) + '</li>';
+  }).join('');
+  var body = items.length
+    ? '<ul class="list">' + rows + '</ul>'
+    : emptyBox('لسه مفيش حاجة للاستماع', 'احفظي هنا أي بودكاست أو فيديو نفسك تسمعيه، وهتلاقيه مستني في مكانه.');
+  return head('العادات', 'بودكاست وفيديوهات تحبي تسمعيها', true) + wellSeg() +
+    '<section class="card"><div class="card-h"><h2>قايمة الاستماع</h2><span class="side">' + items.length + '</span></div>' +
+    body +
+    '<button class="btn btn-sm" style="margin-top:10px" data-act="add-listen">+ ضيفي حاجة</button></section>' +
+    (items.length ? '<p class="hintline">' + (items.some(function (x) { return x.url; }) ? 'دوسي على الاسم عشان تفتحي اللينك. ' : '') + 'اللي بتحفظيه هنا بيفضل على تليفونك، زي باقي الأبليكيشن.</p>' : '');
 }
 
 /* =========================================================
@@ -1389,13 +1437,13 @@ function openSettings() {
 var SCREENS = {
   home: viewHome, tasks: viewTasks, goals: viewGoals, savings: viewSavings, health: viewHealth,
   budget: viewBudget, charity: viewCharity, work: viewWork, courses: viewCourses, workshops: viewWorkshops,
-  reading: viewReading, learning: viewLearning, cooking: viewCooking, wirds: viewWirds, log: viewLog
+  reading: viewReading, learning: viewLearning, cooking: viewCooking, wirds: viewWirds, listens: viewListens, log: viewLog
 };
 function navActive() {
   if (tab === 'home') return 'home';
   if (tab === 'tasks') return 'tasks';
   if (tab === 'budget' || tab === 'charity' || tab === 'savings') return 'budget';
-  if (tab === 'health' || tab === 'cooking' || tab === 'reading' || tab === 'wirds') return 'health';
+  if (tab === 'health' || tab === 'cooking' || tab === 'reading' || tab === 'wirds' || tab === 'listens') return 'health';
   if (tab === 'log') return 'log';
   return '';
 }
@@ -1473,6 +1521,10 @@ document.addEventListener('click', function (e) {
     case 'add-wird': openForm('wird', null, {}); break;
     case 'edit-wird': t2 = findById(state.wirds, id); if (t2) openForm('wird', t2, {}); break;
     case 'del-wird': delItem(state.wirds, id, 'نمسح الورد ده؟', 'هيتشال من كل الأيام، مش بس النهارده.'); break;
+
+    case 'add-listen': openForm('listen', null, {}); break;
+    case 'edit-listen': t2 = findById(state.listens, id); if (t2) openForm('listen', t2, {}); break;
+    case 'del-listen': delItem(state.listens, id, 'نمسحها من القايمة؟'); break;
 
     case 'add-goal': openForm('goal', null, {}); break;
     case 'edit-goal': t2 = findById(state.goals, id); if (t2) openForm('goal', t2, {}); break;

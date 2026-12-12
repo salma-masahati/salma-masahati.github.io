@@ -1,5 +1,5 @@
 /* مساحتي — تخزين مؤقت للتطبيق عشان يشتغل من غير نت */
-var CACHE = 'masahati-v6';
+var CACHE = 'masahati-v7';
 var ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {

@@ -454,3 +454,6 @@ html.has-badge .tabbar{padding-bottom:calc(6px + var(--badge-lift) + env(safe-ar
 html.has-badge .app{padding-bottom:calc(96px + var(--badge-lift) + env(safe-area-inset-bottom))}
 html.has-badge .toast{bottom:calc(84px + var(--badge-lift) + env(safe-area-inset-bottom))}
 html.has-badge .sheet{padding-bottom:calc(18px + var(--badge-lift) + env(safe-area-inset-bottom))}
+
+/* ---------- الاستماع ---------- */
+.openlink{color:var(--head);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:var(--line);text-underline-offset:4px}
