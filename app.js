@@ -699,8 +699,10 @@ function wellSeg() { return hubSeg([['health', 'الصحة'], ['cooking', 'ال�
 function emptyBox(title, text) {
   return '<div class="empty"><b>' + esc(title) + '</b>' + esc(text) + '</div>';
 }
-function checkBtn(act, id, on, label) {
-  return '<button class="check' + (on ? ' is-on' : '') + '" data-act="' + act + '" data-id="' + id + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(label) + '">' + ICON.check + '</button>';
+function checkBtn(act, id, on, label, day) {
+  return '<button class="check' + (on ? ' is-on' : '') + '" data-act="' + act + '" data-id="' + id + '"' +
+    (day ? ' data-day="' + day + '"' : '') +
+    ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(label) + '">' + ICON.check + '</button>';
 }
 function acts(editAct, delAct, id) {
   return '<div class="item-acts">' +
@@ -765,7 +767,7 @@ function waterCard(k) {
    ========================================================= */
 function taskRow(t, k, withActs) {
   return '<li class="item' + (t.done ? ' is-done' : '') + '">' +
-    checkBtn('toggle-task', t.id, t.done, 'خلصت') +
+    checkBtn('toggle-task', t.id, t.done, 'منتهية', k) +
     '<div class="item-body"><p class="item-t">' + esc(t.text) + '</p>' +
     (t.note ? '<p class="item-n">' + esc(t.note) + '</p>' : '') + '</div>' +
     (withActs ? '<div class="item-acts">' +
@@ -818,21 +820,36 @@ function viewHome() {
 /* =========================================================
    المهام
    ========================================================= */
+var taskDay = dk();
+function taskDateBar() {
+  var isToday = taskDay === dk();
+  var lbl = isToday ? 'اليوم · ' + niceDate(taskDay) : niceDate(taskDay);
+  var nextDis = isToday ? ' style="transform:scaleX(-1);opacity:.35" disabled' : ' style="transform:scaleX(-1)"';
+  return '<div class="monthbar">' +
+    '<button class="iconbtn" data-act="task-day" data-dir="-1" aria-label="اليوم السابق">' + ICON.back + '</button>' +
+    '<button class="rowbtn" data-act="open-day" data-day="' + taskDay + '" aria-label="تعديل هذا اليوم" style="background:none;border:0;padding:2px 4px;font-weight:800;font-size:13px;color:inherit">' + esc(lbl) + ' ✎</button>' +
+    '<div style="display:flex;align-items:center;gap:6px">' +
+    (isToday ? '' : '<button class="iconbtn" data-act="task-today" aria-label="اليوم" style="width:auto;padding:0 9px;font-size:11px;font-weight:700">اليوم</button>') +
+    '<button class="iconbtn" data-act="task-day" data-dir="1" aria-label="اليوم التالي"' + nextDis + '>' + ICON.back + '</button>' +
+    '</div></div>';
+}
 function viewTasks() {
-  var k = dk(), d = getDay(k, false), tasks = (d && d.tasks) || [];
+  var k = taskDay, d = getDay(k, false), tasks = (d && d.tasks) || [];
   var tD = tasks.filter(function (t) { return t.done; }).length;
+  var isToday = k === dk();
   var body = tasks.length
     ? '<ul class="list">' + tasks.map(function (t) { return taskRow(t, k, true); }).join('') + '</ul>'
-    : emptyBox('قائمة اليوم فارغة', 'أول مهمة تكتبينها هي أول خطوة في تقييم اليوم. ابدئي بواحدة صغيرة.');
-  return head('المهام', 'مهام اليوم · ' + tD + ' خلصوا') +
-    '<section class="card"><div class="card-h"><h2>اليوم</h2><span class="side">' + tD + ' من ' + tasks.length + '</span></div>' +
+    : emptyBox(isToday ? 'قائمة اليوم فارغة' : 'لا توجد مهام في هذا اليوم', 'أول مهمة تكتبينها هي أول خطوة في تقييم اليوم. ابدئي بواحدة صغيرة.');
+  return head('المهام', (isToday ? 'مهام اليوم · ' : 'مهام ' + shortDate(k) + ' · ') + tD + ' منتهية') +
+    taskDateBar() +
+    '<section class="card"><div class="card-h"><h2>' + (isToday ? 'اليوم' : shortDate(k)) + '</h2><span class="side">' + tD + ' من ' + tasks.length + '</span></div>' +
     body +
-    '<form class="add" data-form="quick-task" autocomplete="off"><input class="input" name="text" placeholder="مهمة جديدة…" maxlength="140" enterkeyhint="done" aria-label="مهمة جديدة"><button class="btn btn-primary" type="submit">أضيفي</button></form>' +
-    '<p class="hintline">التقييم يُحسب من الروتين والمهام التي تنجزينها كل يوم. يمكنك الرجوع إلى أي يوم من «السجل» وتعديله.</p>' +
+    '<form class="add" data-form="quick-task" data-day="' + k + '" autocomplete="off"><input class="input" name="text" placeholder="مهمة جديدة…" maxlength="140" enterkeyhint="done" aria-label="مهمة جديدة"><button class="btn btn-primary" type="submit">أضيفي</button></form>' +
+    '<p class="hintline">التقييم يُحسب من الروتين والمهام التي تنجزينها كل يوم. ما تسجّلينه في يوم سابق يُحسب لذلك اليوم.</p>' +
     '</section>' +
     '<section class="card"><div class="card-h"><h2>عاداتي</h2><span class="side">' + state.habits.filter(function (h) { return habitTicked(k, h.id); }).length + '/' + state.habits.length + '</span></div>' +
     (state.habits.length ? '<ul class="list">' + state.habits.map(function (h) {
-      return '<li class="item">' + checkBtn('toggle-habit', h.id, habitTicked(k, h.id), 'تمت') +
+      return '<li class="item">' + checkBtn('toggle-habit', h.id, habitTicked(k, h.id), 'تمت', k) +
         '<div class="item-body"><p class="item-t">' + esc(h.label) + '</p><p class="item-sub">سلسلة ' + habitStreak(h.id) + ' يوم</p></div>' +
         acts('edit-habit', 'del-habit', h.id) + '</li>';
     }).join('') + '</ul>' : '<p class="small muted">أضيفي عادة واحدة فقط في البداية، وأسهل ما يمكنك فعله كل يوم.</p>') +
@@ -1493,7 +1510,7 @@ function openSettings() {
       return '<button data-act="set-size" data-v="' + s[0] + '" class="' + ((state.ui.size || 'md') === s[0] ? 'on' : '') + '">' + s[1] + '</button>';
     }).join('') + '</div>' +
     '<p class="hintline">للرجوع إلى الشكل الأول: <button class="linkbtn" data-act="reset-prefs">استعادة الأصلي</button></p>' +
-    '<p class="hintline" style="margin-top:10px">الإصدار ١١</p>' +
+    '<p class="hintline" style="margin-top:10px">الإصدار ١٢</p>' +
     '<div class="btnrow" style="margin-top:12px"><button class="btn btn-primary" data-act="close-sheet">حسنًا</button></div>';
   openSheet({ title: 'إعدادات', sub: 'اللون وحجم الخط', body: body });
 }
@@ -1526,6 +1543,7 @@ function render() {
 }
 function go(t) {
   if (!SCREENS[t]) t = 'home';
+  if (t === 'tasks') taskDay = dk();
   tab = t;
   state.ui.tab = t;
   save();
@@ -1558,6 +1576,13 @@ document.addEventListener('click', function (e) {
 
     case 'water-plus': d = getDay(k, true); d.water = clamp(d.water + 1, 0, 40); touch(); render(); repaint(); break;
     case 'water-minus': d = getDay(k, true); d.water = clamp(d.water - 1, 0, 40); touch(); render(); repaint(); break;
+
+    case 'task-day':
+      var nd = addDays(new Date(taskDay + 'T12:00:00'), toNum(el.dataset.dir));
+      taskDay = dk(nd);
+      if (taskDay > dk()) taskDay = dk();
+      render(); break;
+    case 'task-today': taskDay = dk(); render(); break;
 
     case 'toggle-task':
       d = getDay(k, true);
